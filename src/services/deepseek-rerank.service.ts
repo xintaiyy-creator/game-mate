@@ -1,0 +1,155 @@
+import type { RetrievalResult } from "../types/rag.types.js";
+import type { RerankService } from "./rerank.service.js";
+
+interface DeepSeekRerankResponse {
+  choices?: {
+    message?: {
+      content?: string | null;
+    };
+  }[];
+}
+
+interface RerankItem {
+  id: string;
+  score: number;
+}
+
+export class DeepSeekRerankService implements RerankService {
+  constructor(
+    private apiKey: string,
+    private model = "deepseek-chat",
+  ) {}
+
+  async rerank(params: {
+    query: string;
+    candidates: RetrievalResult[];
+    topN: number;
+  }): Promise<RetrievalResult[]> {
+    const { query, candidates, topN } = params;
+
+    if (candidates.length === 0) {
+      return [];
+    }
+
+    const prompt = `
+你是一个专业的企业知识库检索排序助手。
+
+请判断每条候选资料与用户问题的相关程度。
+
+评分标准：
+- 1.0：直接回答用户问题
+- 0.8：高度相关，能提供关键答案
+- 0.5：有一定关联，但不能直接回答
+- 0.2：关联较弱
+- 0.0：完全无关
+
+注意：
+1. 只根据资料内容和用户问题判断。
+2. 不要补充资料中不存在的信息。
+3. 每条候选资料都必须评分。
+4. 按 score 从高到低排序。
+5. 只能返回 JSON，不要输出 Markdown 或解释。
+
+输出格式：
+{
+  "results": [
+    { "id": "chunk-001", "score": 0.95 }
+  ]
+}
+
+用户问题：
+${query}
+
+候选资料：
+${JSON.stringify(
+  candidates.map((item) => ({
+    id: item.id,
+    content: item.content,
+  })),
+  null,
+  2,
+)}
+`;
+
+    const response = await fetch("https://api.deepseek.com/chat/completions", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${this.apiKey}`,
+      },
+      body: JSON.stringify({
+        model: this.model,
+        messages: [
+          {
+            role: "user",
+            content: prompt,
+          },
+        ],
+        stream: false,
+        thinking: {
+          type: "disabled",
+        },
+      }),
+    });
+
+    if (!response.ok) {
+      const errorText = await response.text();
+      throw new Error(
+        `DeepSeek Rerank API error: ${response.status} ${errorText}`,
+      );
+    }
+
+    const data = (await response.json()) as DeepSeekRerankResponse;
+
+    const content = data.choices?.[0]?.message?.content;
+
+    if (!content) {
+      throw new Error("DeepSeek Rerank returned empty content");
+    }
+
+    console.log("\n[Rerank] DeepSeek 原始返回：");
+    console.log(content);
+
+    let parsed: { results: RerankItem[] };
+
+    try {
+      parsed = JSON.parse(content) as { results: RerankItem[] };
+    } catch {
+      throw new Error(`DeepSeek Rerank returned invalid JSON: ${content}`);
+    }
+
+    if (!Array.isArray(parsed.results)) {
+      throw new Error("Rerank results must be an array");
+    }
+
+    const candidateMap = new Map(candidates.map((item) => [item.id, item]));
+
+    const seen = new Set<string>();
+
+    const ranked = parsed.results
+      .filter((item) => {
+        if (
+          !item ||
+          typeof item.id !== "string" ||
+          typeof item.score !== "number" ||
+          !Number.isFinite(item.score) ||
+          item.score < 0 ||
+          item.score > 1 ||
+          !candidateMap.has(item.id) ||
+          seen.has(item.id)
+        ) {
+          return false;
+        }
+
+        seen.add(item.id);
+        return true;
+      })
+      .map((item) => ({
+        ...candidateMap.get(item.id)!,
+        rerankScore: item.score,
+      }))
+      .sort((a, b) => (b.rerankScore ?? 0) - (a.rerankScore ?? 0));
+
+    return ranked.slice(0, topN);
+  }
+}
