@@ -108,6 +108,30 @@ export class SemanticChunker {
     return { content, headingPath: [...headingPath], chunkIndex };
   }
 
+  private splitLongList(block: Extract<DocumentBlock, { type: "list" }>) {
+    let content = "";
+    const chunks: string[] = [];
+
+    block.items.forEach((item, index) => {
+      const listItem = block.ordered ? `${index + 1}. ${item}` : `- ${item}`;
+      const separator = content ? "\n" : "";
+      const nextLength = content.length + separator.length + listItem.length;
+
+      if (content && nextLength > MAX_SIZE) {
+        chunks.push(content);
+        content = listItem;
+      } else {
+        content = content ? `${content}\n${listItem}` : listItem;
+      }
+    });
+
+    if (content) {
+      chunks.push(content);
+    }
+
+    return chunks;
+  }
+
   split(blocks: DocumentBlock[]): Chunk[] {
     const chunks: Chunk[] = [];
 
@@ -132,6 +156,27 @@ export class SemanticChunker {
       }
       // 4、Heading不参与正文累计
       if (!blockContent) {
+        continue;
+      }
+      // 处理超长paragraph
+      if (block.type === "paragraph" && blockContent.length > MAX_SIZE) {
+        if (currentContent) {
+          chunks.push(
+            this.createChunk(currentContent, currentPath, chunks.length),
+          );
+          currentContent = "";
+        }
+        // 拆分当前超长段落
+        const paragraphChunks = this.splitLongParagraph(blockContent);
+
+        paragraphChunks.forEach((content, index) => {
+          if (index === paragraphChunks.length - 1) {
+            currentContent = content;
+          } else {
+            chunks.push(this.createChunk(content, currentPath, chunks.length));
+          }
+        });
+
         continue;
       }
 
