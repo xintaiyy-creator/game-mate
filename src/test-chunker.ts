@@ -1,10 +1,21 @@
 import { MarkdownParser } from "./services/parsers/markdown-parser.js";
+import { SemanticChunker } from "./services/semantic-chunker.service.js";
 
-const parser = new MarkdownParser();
-const markdown = `## 灵虚子
-灵虚子位于观音禅院。
-### 广智
-广智使用火属性武器。`;
+// const parser = new MarkdownParser();
+// const markdown = `## 灵虚子
+// 1. AAA
+// 2. BBB
+// ### 攻击方式
+// 多久佛啊我IE就覅问
+// ### 广智
+// 广智使用火属性武器。`;
 
-const result = parser.parse(markdown);
-console.dir(result, { depth: null });
+// const result = parser.parse(markdown);
+// console.dir(result, { depth: null });
+
+const sc = new SemanticChunker();
+console.log(
+  sc.splitLongParagraph(
+    "你观察到的 0.8 GHz 频率，正是这种保护机制下的典型表现，常被称为 “跛行模式” (Limp Mode) 。在这种模式下，系统会将CPU锁定在极低的频率（如700-800MHz）以确保供电安全，这并非电压不足，而是电流被“限流”了。对于你的 Precision 5510 来说，必须使用原装的130W电源适配器。45W适配器仅适合给手机等低功耗设备充电，或者在不运行任何高负载程序时维持基本运行。长期使用功率严重不足的适配器，不仅性能受限，也可能对适配器和笔记本的供电电路造成额外负担。所以，问题的本质不是电压不够（电压是稳定的），而是45W的功率上限无法提供CPU高性能时所需的电流，系统为自我保护而主动限制了性能。圣诞节发我微信，打飞机啊耳机覅我饿，激发卡等级否哇哦腹肌，打卡机发哦IE积分累计哦维护。发哦我IE就发生两地分居熬人感觉哦啊就打发，大福利文件佛爱玩金额！打飞机啊我诶接发oi我放假啦受打击飞机，啊方式打开冷风机嗷呜IE就覅哦啊玩，简单佛爱玩金额覅两个教案我诶，发了我就发i哦违法。阿萨德金佛爱文件发我IE哦放假oi阿伟卢卡斯多久佛爱微积分安慰剂，发了我就诶宫颈癌我二哥i教案问给！你的i7-6820HQ处理器基础功耗就有45W，而Quadro M1000M独立显卡也需要可观的电力。当CPU和GPU同时高负载工作时，整机功耗会轻松突破90W的供电上限。一旦系统检测到需求超过适配器能力，就会立刻启动保护机制，强制降频以减少功耗。所以，90W只是把“断崖式降频”（45W下的0.8GHz）变成了“阶梯式降频”，你依然无法获得完整的性能。还有一点需要留意：Dell的电源管理系统会通过充电接口的识别针脚来验证适配器是否为自己的产品。如果使用非原装适配器（尤其是非USB-C接口的），系统可能无法正确识别其功率，从而直接进入性能受限的“跛行模式”，降频幅度甚至可能比使用原装低功率适配器更严重。有案例显示，使用非Dell的USB-C充电器时，CPU会被锁定在约400MHz。因此，即便功率达标，非原装适配器也可能因无法通过识别而导致性能异常。为了Precision 5510的稳定和性能，请务必使用Dell原装的130W电源适配器。它不仅能提供充足的电力，确保CPU和GPU在任何负载下都能全力运行，其识别芯片也能与主板正常通信，避免任何因“身份不明”而触发的保护性降频。",
+  ),
+);

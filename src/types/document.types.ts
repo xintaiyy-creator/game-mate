@@ -48,3 +48,9 @@ export type DocumentBlock =
 export interface DocumentParse {
   parse(content: string): DocumentBlock[];
 }
+
+export interface Chunk {
+  content: string;
+  headingPath: HeadingPathItem[];
+  chunkIndex: number;
+}
