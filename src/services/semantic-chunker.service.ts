@@ -114,6 +114,51 @@ export class SemanticChunker {
     let currentContent = "";
     let currentPath: HeadingPathItem[] = [];
 
+    for (const block of blocks) {
+      const blockContent = this.formatBlock(block);
+      const nextPath = block.headingPath;
+
+      // 1、判断标题路径是否发生变化
+      if (!this.isSameHeadingPath(currentPath, nextPath)) {
+        // 2、保存之前的chunk
+        if (currentContent) {
+          chunks.push(
+            this.createChunk(currentContent, currentPath, chunks.length),
+          );
+        }
+        // 3、开启新的主题
+        currentContent = "";
+        currentPath = [...nextPath];
+      }
+      // 4、Heading不参与正文累计
+      if (!blockContent) {
+        continue;
+      }
+
+      const separator = currentContent ? "\n\n" : "";
+
+      const nextLength =
+        currentContent.length + separator.length + blockContent.length;
+
+      if (currentContent && nextLength > MAX_SIZE) {
+        chunks.push(
+          this.createChunk(currentContent, currentPath, chunks.length),
+        );
+        // 当前 Block 开启新的 Chunk
+        currentContent = blockContent;
+      } else {
+        // 5. 累积正文
+        currentContent = currentContent
+          ? `${currentContent}\n\n${blockContent}`
+          : blockContent;
+      }
+    }
+
+    // 6. 保存最后一个 Chunk
+    if (currentContent) {
+      chunks.push(this.createChunk(currentContent, currentPath, chunks.length));
+    }
+
     return chunks;
   }
 }
