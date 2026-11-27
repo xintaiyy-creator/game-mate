@@ -27,23 +27,15 @@ export class SemanticChunker {
     return "";
   }
 
-  private canAppendBlock(
-    currentChunk: Chunk,
-    block: ParagraphBlock | ListBlock,
-  ): boolean {}
-
-  // 只有两个标题路径完全相同，或者其中一个是另一个的完整前缀，才认为属于同一主题
-  private isSameTopic(
+  private isSameHeadingPath(
     currentPath: HeadingPathItem[],
     nextPath: HeadingPathItem[],
   ): boolean {
-    if (currentPath.length === 0 || nextPath.length === 0) {
-      return currentPath.length === nextPath.length;
+    if (currentPath.length !== nextPath.length) {
+      return false;
     }
 
-    const minLength = Math.min(currentPath.length, nextPath.length);
-
-    return currentPath.slice(0, minLength).every((item, index) => {
+    return currentPath.every((item, index) => {
       const nextItem = nextPath[index];
 
       return (
@@ -65,8 +57,22 @@ export class SemanticChunker {
         currentChunk += sentence;
         // 超过：保存当前 Chunk，开启新的 Chunk
       } else {
-        chunks.push(currentChunk);
-        currentChunk = sentence;
+        if (currentChunk) {
+          chunks.push(currentChunk);
+        }
+        // 有超长的句子
+        if (sentence.length > MAX_SIZE) {
+          const sentenceChunks = this.splitLongSentence(sentence);
+          sentenceChunks.forEach((ss, index) => {
+            if (index === sentenceChunks.length - 1) {
+              currentChunk = ss;
+            } else {
+              chunks.push(ss);
+            }
+          });
+        } else {
+          currentChunk = sentence;
+        }
       }
     }
     // 循环结束后，统一保存最后一个 Chunk
@@ -94,5 +100,20 @@ export class SemanticChunker {
     return splitSentences;
   }
 
-  split(blocks: DocumentBlock[]): Chunk[] {}
+  private createChunk(
+    content: string,
+    headingPath: HeadingPathItem[],
+    chunkIndex: number,
+  ): Chunk {
+    return { content, headingPath: [...headingPath], chunkIndex };
+  }
+
+  split(blocks: DocumentBlock[]): Chunk[] {
+    const chunks: Chunk[] = [];
+
+    let currentContent = "";
+    let currentPath: HeadingPathItem[] = [];
+
+    return chunks;
+  }
 }
