@@ -2,82 +2,107 @@ import { MarkdownParser } from "./services/parsers/markdown-parser.js";
 import { SemanticChunker } from "./services/semantic-chunker.service.js";
 import type { DocumentBlock } from "./types/document.types.js";
 
-// const parser = new MarkdownParser();
-// const markdown = `### 灵虚子
-//  灵虚子位于观音禅院。
-//  - 爪击
-//  - 扑击
-//  灵虚子攻击结束后会出现硬直。
-// ### 广智
-//  广智使用火属性武器。`;
-
-// const result = parser.parse(markdown);
-// console.dir(result, { depth: null });
-
 const semanticChunker = new SemanticChunker();
-// console.dir(semanticChunker.split(result), { depth: null });
-
-// const headingPath = [{ level: 3, content: "灵虚子" }];
-
-// function createParagraph(length: number): DocumentBlock {
-//   return {
-//     type: "paragraph",
-//     content: "甲".repeat(length),
-//     headingPath,
-//   };
-// }
-
-// const testCases = [
-//   {
-//     name: "测试1：超过最大长度",
-//     blocks: [createParagraph(600), createParagraph(300)],
-//   },
-//   {
-//     name: "测试2：刚好达到最大长度",
-//     blocks: [createParagraph(600), createParagraph(198)],
-//   },
-//   {
-//     name: "测试3：单个Block未超过限制",
-//     blocks: [createParagraph(700)],
-//   },
-// ];
-
-// for (const testCase of testCases) {
-//   const result = semanticChunker.split(testCase.blocks);
-
-//   console.log(testCase.name);
-
-//   console.log(
-//     result.map((chunk) => ({
-//       chunkIndex: chunk.chunkIndex,
-//       length: chunk.content.length,
-//     })),
-//   );
-// }
 
 // const blocks: DocumentBlock[] = [
-//   createParagraph(300),
-//   createParagraph(1200),
-//   createParagraph(200),
+//   {
+//     type: "heading",
+//     content: "黑风山",
+//     level: 2,
+//     headingPath: [{ level: 2, content: "黑风山" }],
+//   },
 // ];
 
-// console.dir(semanticChunker.split([]), { depth: null });
+// const blocks: DocumentBlock[] = [
+//   {
+//     type: "paragraph",
+//     content:
+//       "黑风山，豆腐奥企鹅服阿里客服囧啊，asdjfoiawef\nDJ范玮琪离开交完费哦减肥累计累计。安富利jawIEof，，连接爱山东覅教案违法",
+//     headingPath: [{ level: 2, content: "黑风山" }],
+//   },
+// ];
 
-const headingPath = [{ level: 3, content: "灵虚子" }];
+// const blocks: DocumentBlock[] = [
+//   {
+//     type: "paragraph",
+//     content: "黑".repeat(800),
+//     headingPath: [{ level: 2, content: "黑风山" }],
+//   },
+// ];
 
-const longList: DocumentBlock = {
+// const blocks: DocumentBlock[] = [
+//   {
+//     type: "paragraph",
+//     content: "黑".repeat(500),
+//     headingPath: [{ level: 2, content: "黑风山" }],
+//   },
+//   {
+//     type: "paragraph",
+//     content: "白".repeat(400),
+//     headingPath: [{ level: 2, content: "黑风山" }],
+//   },
+//   {
+//     type: "paragraph",
+//     content: "大".repeat(300),
+//     headingPath: [{ level: 2, content: "黑风山" }],
+//   },
+// ];
+
+// const blocks: DocumentBlock[] = [
+//   {
+//     type: "paragraph",
+//     content: "黑".repeat(1500),
+//     headingPath: [{ level: 2, content: "黑风山" }],
+//   },
+//   {
+//     type: "paragraph",
+//     content: "白".repeat(400),
+//     headingPath: [{ level: 2, content: "黑风山" }],
+//   },
+//   {
+//     type: "paragraph",
+//     content: "大".repeat(300),
+//     headingPath: [{ level: 2, content: "黑风山" }],
+//   },
+// ];
+
+const blocks: DocumentBlock[] = [
+  {
+    type: "list",
+    items: ["黑".repeat(1500), "白".repeat(1300), "大".repeat(100)],
+    ordered: false,
+    headingPath: [{ level: 2, content: "黑风山" }],
+  },
+];
+
+// console.dir(semanticChunker.split(blocks), { depth: null });
+
+const orderedList: DocumentBlock = {
   type: "list",
-  ordered: false,
-  items: ["甲".repeat(300), "乙".repeat(300), "丙".repeat(300)],
-  headingPath,
+  ordered: true,
+  items: ["黑".repeat(1500), "白".repeat(1300), "大".repeat(100)],
+  headingPath: [{ level: 3, content: "灵虚子" }],
 };
 
-const result = semanticChunker.split([longList]);
-
+const result = semanticChunker.split([orderedList]);
 console.log(
   result.map((chunk) => ({
-    chunkIndex: chunk.chunkIndex,
     length: chunk.content.length,
-    contentPreview: chunk.content.slice(0, 20),
+    preview: chunk.content.slice(0, 20),
   })),
 );
+
+console.log(
+  "长度检查：",
+  result.every((chunk) => chunk.content.length <= 800),
+);
+
+// console.table(
+//   result.map((chunk) => ({
+//     chunkIndex: chunk.chunkIndex,
+//     length: chunk.content.length,
+//     headingPath: chunk.headingPath
+//       .map((item) => item.content)
+//       .join(" > "),
+//   })),
+// );
