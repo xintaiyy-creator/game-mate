@@ -1,17 +1,17 @@
 import "dotenv/config";
 
-import { GeminiEmbeddingService } from "./services/embedding.service.js";
+import { QwenEmbeddingService } from "./services/qwen-embedding.service.js";
 import { InMemoryRetrievalService } from "./services/in-memory-retrieval.service.js";
 
 async function main() {
-  const apiKey = process.env.GEMINI_API_KEY;
+  const apiKey = process.env.QWEN_API_KEY;
 
   if (!apiKey) {
-    throw new Error("GEMINI_API_KEY is missing");
+    throw new Error("QWEN_API_KEY is missing");
   }
 
   // 1. 创建 Embedding 服务
-  const embedding = new GeminiEmbeddingService(apiKey);
+  const embedding = new QwenEmbeddingService(apiKey, process.env.QWEN_BASE_URL ?? "");
 
   // 2. 创建检索服务
   const retrieval = new InMemoryRetrievalService(embedding);
@@ -32,7 +32,7 @@ async function main() {
     console.log("用户问题：", query);
 
     // 生成用户问题向量
-    const queryVector = await embedding.embed(query, "RETRIEVAL_QUERY");
+    const queryVector = await embedding.embed(query);
 
     // 执行向量检索
     const results = await retrieval.search({

@@ -1,6 +1,6 @@
 import "dotenv/config";
 
-import { GeminiEmbeddingService } from "./services/embedding.service.js";
+import { QwenEmbeddingService } from "./services/qwen-embedding.service.js";
 import { InMemoryRetrievalService } from "./services/in-memory-retrieval.service.js";
 
 import { DeepSeekRerankService } from "./services/deepseek-rerank.service.js";
@@ -13,11 +13,11 @@ import { HybridRetrievalService } from "./services/hybrid-retrieval.service.js";
 import { VectorStoreRepository } from "./repositories/vector-store.repository.js";
 
 async function main() {
-  const geminiApiKey = process.env.GEMINI_API_KEY;
+  const qwenApiKey = process.env.QWEN_API_KEY;
   const deepseekApiKey = process.env.DEEPSEEK_API_KEY;
 
-  if (!geminiApiKey) {
-    throw new Error("GEMINI_API_KEY is missing");
+  if (!qwenApiKey) {
+    throw new Error("QWEN_API_KEY is missing");
   }
 
   if (!deepseekApiKey) {
@@ -25,7 +25,7 @@ async function main() {
   }
 
   // 1. 真实 Embedding
-  const embedding = new GeminiEmbeddingService(geminiApiKey);
+  const embedding = new QwenEmbeddingService(qwenApiKey, process.env.QWEN_BASE_URL ?? "");
 
   // 2. 真实向量检索
   const vectorRetrieval = new InMemoryRetrievalService(embedding);

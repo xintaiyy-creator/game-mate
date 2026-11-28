@@ -2,10 +2,10 @@ import type { Database as DatabaseType } from "better-sqlite3";
 
 import { db, createDatabase } from "./config/database.js";
 
-import { Chunker } from "./services/chunker.service.js";
+import { Chunker } from "./test-support/chunker.js";
 import type { EmbeddingService } from "./services/embedding.service.js";
 
-import { IngestionService } from "./services/ingestion.service.js";
+import { SQLiteIngestion } from "./test-support/sqlite-ingestion.js";
 import { VectorStoreRepository } from "./repositories/vector-store.repository.js";
 
 // 使用 Mock Embedding，避免调用真实 API
@@ -23,7 +23,7 @@ const chunker = new Chunker(100, 20);
 // 第一次使用原有数据库连接
 const repository1 = new VectorStoreRepository(db);
 
-const ingestion = new IngestionService(chunker, fakeEmbedding, repository1);
+const ingestion = new SQLiteIngestion(chunker, fakeEmbedding, repository1);
 
 async function main() {
   let documentId: string | undefined;

@@ -34,10 +34,7 @@ export class InMemoryRetrievalService implements RetrievalService {
     this.chunks = await Promise.all(
       documents.map(async (doc) => ({
         ...doc,
-        vector: await this.embedding.embed(
-          doc.content,
-          "RETRIEVAL_DOCUMENT"
-        ),
+        vector: await this.embedding.embed(doc.content),
       }))
     );
 

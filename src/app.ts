@@ -2,7 +2,7 @@ import "dotenv/config";
 import express from "express";
 import cors from "cors";
 
-import { GeminiEmbeddingService } from "./services/embedding.service.js";
+import { QwenEmbeddingService } from "./services/qwen-embedding.service.js";
 import { SQLiteRetrievalService } from "./services/sqlite-retrieval.service.js";
 import { KeywordRetrievalService } from "./services/keyword-retrieval.service.js";
 import { HybridRetrievalService } from "./services/hybrid-retrieval.service.js";
@@ -14,11 +14,11 @@ import { VectorStoreRepository } from "./repositories/vector-store.repository.js
 
 async function bootstrap() {
   // 1. 检查环境变量
-  const geminiApiKey = process.env.GEMINI_API_KEY;
+  const qwenApiKey = process.env.QWEN_API_KEY;
   const deepseekApiKey = process.env.DEEPSEEK_API_KEY;
 
-  if (!geminiApiKey) {
-    throw new Error("GEMINI_API_KEY is missing");
+  if (!qwenApiKey) {
+    throw new Error("QWEN_API_KEY is missing");
   }
 
   if (!deepseekApiKey) {
@@ -26,7 +26,7 @@ async function bootstrap() {
   }
 
   // 2. 初始化 Embedding 和检索服务
-  const embedding = new GeminiEmbeddingService(geminiApiKey);
+  const embedding = new QwenEmbeddingService(qwenApiKey, process.env.QWEN_BASE_URL ?? "");
 
   // 创建共享的数据存储层
   const repository = new VectorStoreRepository();

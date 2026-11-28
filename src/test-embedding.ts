@@ -1,14 +1,14 @@
 
 import "dotenv/config";
-import { GeminiEmbeddingService } from "./services/embedding.service.js";
+import { QwenEmbeddingService } from "./services/qwen-embedding.service.js";
 
-const apiKey = process.env.GEMINI_API_KEY;
+const apiKey = process.env.QWEN_API_KEY;
 
 if (!apiKey) {
-  throw new Error("GEMINI_API_KEY is missing");
+  throw new Error("QWEN_API_KEY is missing");
 }
 
-const embedding = new GeminiEmbeddingService(apiKey);
+const embedding = new QwenEmbeddingService(apiKey, process.env.QWEN_BASE_URL ?? "");
 
 // 计算余弦相似度
 function cosineSimilarity(a: number[], b: number[]): number {

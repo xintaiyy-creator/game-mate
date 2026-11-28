@@ -1,4 +1,5 @@
-import { Chunker } from "./services/chunker.service.js";
+import { MarkdownParser } from "./services/parsers/markdown-parser.js";
+import { SemanticChunker } from "./services/semantic-chunker.service.js";
 import { PostgresRepository } from "./repositories/postgres.repository.js";
 import { QwenEmbeddingService } from "./services/qwen-embedding.service.js";
 import { pool } from "./config/postgres.js";
@@ -12,7 +13,8 @@ const qwenService = new QwenEmbeddingService(
 const repository = new PostgresRepository(pool);
 
 // const ingestionService = new IngestionService(
-//   new Chunker(),
+//   new MarkdownParser(),
+//   new SemanticChunker(),
 //   qwenService,
 //   repository,
 //   pool,

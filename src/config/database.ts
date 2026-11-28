@@ -51,4 +51,4 @@ export function createDatabase(): DatabaseType {
 }
 
 // 保留原有全局连接，兼容现有项目代码
-export const db = createDatabase();
+export const db: DatabaseType = createDatabase();

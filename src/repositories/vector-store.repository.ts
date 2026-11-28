@@ -1,6 +1,12 @@
 import { db } from "../config/database.js";
 import type { Database as DatabaseType } from "better-sqlite3";
-import type { StoredChunk, DocumentRecord } from "../types/rag.types.js";
+import type { StoredChunk } from "../types/rag.types.js";
+
+interface DocumentRecord {
+  id: string;
+  filename: string;
+  createdAt: string;
+}
 
 export class VectorStoreRepository {
   constructor(private readonly database: DatabaseType = db) {}

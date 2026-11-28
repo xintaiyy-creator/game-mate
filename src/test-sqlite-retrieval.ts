@@ -1,16 +1,17 @@
-import { GeminiEmbeddingService } from "./services/embedding.service.js";
+import "dotenv/config";
+import { QwenEmbeddingService } from "./services/qwen-embedding.service.js";
 import { SQLiteRetrievalService } from "./services/sqlite-retrieval.service.js";
 import { VectorStoreRepository } from "./repositories/vector-store.repository.js";
 
 async function main() {
-  const apiKey = process.env.GEMINI_API_KEY;
-  if (!apiKey) throw new Error("GEMINI_API_KEY is missing");
+  const apiKey = process.env.QWEN_API_KEY;
+  if (!apiKey) throw new Error("QWEN_API_KEY is missing");
 
   const query = "普通员工国内出差住宿标准是多少？";
 
   // 1. 生成查询向量
-  const embedding = new GeminiEmbeddingService(apiKey);
-  const queryVector = await embedding.embed(query, "RETRIEVAL_QUERY");
+  const embedding = new QwenEmbeddingService(apiKey, process.env.QWEN_BASE_URL ?? "");
+  const queryVector = await embedding.embed(query);
 
   // 2. 从 SQLite 检索
   const repository = new VectorStoreRepository();

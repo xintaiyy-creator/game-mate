@@ -1,7 +1,7 @@
-import { Chunker } from "./services/chunker.service.js";
+import { Chunker } from "./test-support/chunker.js";
 import type { EmbeddingService } from "./services/embedding.service.js";
 
-import { IngestionService } from "./services/ingestion.service.js";
+import { SQLiteIngestion } from "./test-support/sqlite-ingestion.js";
 import { VectorStoreRepository } from "./repositories/vector-store.repository.js";
 
 const fakeEmbedding: EmbeddingService = {
@@ -14,7 +14,7 @@ const fakeEmbedding: EmbeddingService = {
 };
 const chunker = new Chunker(100, 20);
 const repository = new VectorStoreRepository();
-const ingestion = new IngestionService(chunker, fakeEmbedding, repository);
+const ingestion = new SQLiteIngestion(chunker, fakeEmbedding, repository);
 
 function copyDocChunks(documentId: string) {
   const document = repository.findDocumentById(documentId);

@@ -1,8 +1,8 @@
 import "dotenv/config";
 
-import { Chunker } from "./services/chunker.service.js";
+import { Chunker } from "./test-support/chunker.js";
 import type { EmbeddingService } from "./services/embedding.service.js";
-import { IngestionService } from "./services/ingestion.service.js";
+import { SQLiteIngestion } from "./test-support/sqlite-ingestion.js";
 import { VectorStoreRepository } from "./repositories/vector-store.repository.js";
 
 // 模拟 Embedding：返回 768 维向量
@@ -37,7 +37,7 @@ const failEmbedding = createFailEmbedding();
 async function main() {
   const repository = new VectorStoreRepository();
 
-  const ingestion = new IngestionService(
+  const ingestion = new SQLiteIngestion(
     new Chunker(50, 10),
     fakeEmbedding,
     repository,
@@ -45,7 +45,7 @@ async function main() {
 
   let documentId = "";
 
-  const ingestionV3 = new IngestionService(
+  const ingestionV3 = new SQLiteIngestion(
     new Chunker(50, 10),
     failEmbedding,
     repository,

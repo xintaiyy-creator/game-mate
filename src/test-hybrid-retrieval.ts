@@ -1,16 +1,17 @@
 
 import { VectorStoreRepository } from "./repositories/vector-store.repository.js";
-import { GeminiEmbeddingService } from "./services/embedding.service.js";
+import "dotenv/config";
+import { QwenEmbeddingService } from "./services/qwen-embedding.service.js";
 import { SQLiteRetrievalService } from "./services/sqlite-retrieval.service.js";
 import { KeywordRetrievalService } from "./services/keyword-retrieval.service.js";
 import { HybridRetrievalService } from "./services/hybrid-retrieval.service.js";
 
 async function main() {
-  const apiKey = process.env.GEMINI_API_KEY;
-  if (!apiKey) throw new Error("GEMINI_API_KEY is missing");
+  const apiKey = process.env.QWEN_API_KEY;
+  if (!apiKey) throw new Error("QWEN_API_KEY is missing");
 
   const repository = new VectorStoreRepository();
-  const embedding = new GeminiEmbeddingService(apiKey);
+  const embedding = new QwenEmbeddingService(apiKey, process.env.QWEN_BASE_URL ?? "");
 
   const vectorRetrieval = new SQLiteRetrievalService(repository);
   const keywordRetrieval = new KeywordRetrievalService(repository);
@@ -21,7 +22,7 @@ async function main() {
   );
 
   const query = "普通员工国内出差住宿标准是多少？";
-  const queryVector = await embedding.embed(query, "RETRIEVAL_QUERY");
+  const queryVector = await embedding.embed(query);
 
   const results = await hybridRetrieval.search({
     query,

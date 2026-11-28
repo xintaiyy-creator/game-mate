@@ -27,6 +27,6 @@ export interface StoredChunk {
   id: string;
   documentId: string;
   content: string;
-  embedding: number[];
+  vector: number[];
   metadata?: Record<string, unknown>;
 }
