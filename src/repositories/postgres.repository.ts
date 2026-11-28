@@ -3,9 +3,17 @@ import type {
   DocumentRecord,
   ChunkRecord,
   SimilarChunkRecord,
-  ChunkRow,
 } from "../types/postgres.types.js";
 import type { Pool, PoolClient } from "pg";
+
+export interface ChunkRow {
+  id: string;
+  documentId: string;
+  chunkIndex: number;
+  content: string;
+  embedding: string;
+  metadata: Record<string, unknown>;
+}
 
 export class PostgresRepository {
   constructor(private readonly pool: Pool) {}

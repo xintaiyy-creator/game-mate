@@ -31,14 +31,15 @@ export class IngestionService {
     name: string;
     content: string;
   }): Promise<DocumentRecord> {
-    if (content.length === 0) {
-      throw new Error("文档不可以为空");
-    }
     // 1. Markdown 解析
     const blocks = this.parser.parse(content);
 
     // 2. 语义分块
     const chunks = this.chunker.split(blocks);
+
+    if (chunks.length === 0) {
+      throw new Error("文档不可以为空");
+    }
 
     // 3. embedding 化
     const embeddings = await Promise.all(
@@ -53,14 +54,17 @@ export class IngestionService {
       // 创建 Document
       const document = await this.repository.createDocument(name, client);
       // 创建 Chunks
-      const chunks = contents.map((content, index) => ({
+      const chunkRecords = chunks.map((chunk, index) => ({
         documentId: document.id,
-        chunkIndex: index,
-        content,
+        chunkIndex: chunk.chunkIndex,
+        content: chunk.content,
         embedding: embeddings[index]!,
+        metadata: {
+          headingPath: chunk.headingPath,
+        },
       }));
 
-      await this.repository.createChunks(chunks, client);
+      await this.repository.createChunks(chunkRecords, client);
 
       await client.query("COMMIT");
       return document;

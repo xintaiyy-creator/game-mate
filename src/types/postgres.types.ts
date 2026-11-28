@@ -22,15 +22,6 @@ export interface ChunkRecord {
   metadata: Record<string, unknown>;
 }
 
-export interface ChunkRow {
-  id: string;
-  documentId: string;
-  chunkIndex: number;
-  content: string;
-  embedding: string;
-  metadata: Record<string, unknown>;
-}
-
 export interface SimilarChunkRecord {
   id: string;
   documentId: string;
