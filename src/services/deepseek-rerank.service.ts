@@ -1,13 +1,6 @@
 import type { RetrievalResult } from "../types/rag.types.js";
 import type { RerankService } from "./rerank.service.js";
-
-interface DeepSeekRerankResponse {
-  choices?: {
-    message?: {
-      content?: string | null;
-    };
-  }[];
-}
+import type { DeepSeekResponse } from "./deepseek-llm.service.js";
 
 interface RerankItem {
   id: string;
@@ -99,7 +92,7 @@ ${JSON.stringify(
       );
     }
 
-    const data = (await response.json()) as DeepSeekRerankResponse;
+    const data = (await response.json()) as DeepSeekResponse;
 
     const content = data.choices?.[0]?.message?.content;
 

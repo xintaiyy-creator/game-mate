@@ -1,7 +1,7 @@
 import type { ChatMessage } from "../types/rag.types.js";
 import type { LLMService } from "./llm.service.js";
 
-interface DeepSeekResponse {
+export interface DeepSeekResponse {
   choices?: {
     message?: {
       content?: string | null;
@@ -12,36 +12,30 @@ interface DeepSeekResponse {
 export class DeepSeekLLMService implements LLMService {
   constructor(
     private apiKey: string,
-    private model = "deepseek-flash"
+    private model = "deepseek-flash",
   ) {}
 
   async chat(messages: ChatMessage[]): Promise<string> {
-    const response = await fetch(
-      "https://api.deepseek.com/chat/completions",
-      {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${this.apiKey}`,
+    const response = await fetch("https://api.deepseek.com/chat/completions", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${this.apiKey}`,
+      },
+      body: JSON.stringify({
+        model: this.model,
+        messages,
+        stream: false,
+        thinking: {
+          type: "disabled",
         },
-        body: JSON.stringify({
-          model: this.model,
-          messages,
-          stream: false,
-          thinking: {
-            type: "disabled",
-          },
-        }),
-      }
-    );
-    
+      }),
+    });
 
     if (!response.ok) {
       const errorText = await response.text();
 
-      throw new Error(
-        `DeepSeek API error: ${response.status} ${errorText}`
-      );
+      throw new Error(`DeepSeek API error: ${response.status} ${errorText}`);
     }
 
     const data = (await response.json()) as DeepSeekResponse;

@@ -1,22 +1,9 @@
 import type { MarkdownParser } from "./parsers/markdown-parser.js";
 import type { SemanticChunker } from "./semantic-chunker.service.js";
 import type { EmbeddingService } from "./embedding.service.js";
-import type {
-  DocumentRecord,
-  CreateChunkRecord,
-} from "../types/postgres.types.js";
+import type { DocumentRecord } from "../types/postgres.types.js";
 import { PostgresRepository } from "../repositories/postgres.repository.js";
 import { Pool } from "pg";
-
-export interface IngestionInput {
-  filename: string;
-  content: string;
-}
-
-export interface IngestionResult {
-  documentId: string;
-  chunkCount: number;
-}
 
 export class IngestionService {
   constructor(
