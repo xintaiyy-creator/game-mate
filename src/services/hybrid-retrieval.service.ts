@@ -1,13 +1,13 @@
-
 import type { RetrievalResult } from "../types/rag.types.js";
 import type { RetrievalService } from "./retrieval.service.js";
-import { KeywordRetrievalService } from "./keyword-retrieval.service.js";
 
 export class HybridRetrievalService implements RetrievalService {
   constructor(
     private vectorRetrieval: RetrievalService,
-    private keywordRetrieval: KeywordRetrievalService,
-    private rrfK = 60
+    private keywordRetrieval: {
+      search(params: { query: string; topK: number }): Promise<RetrievalResult[]>;
+    },
+    private rrfK = 60,
   ) {}
 
   async search(params: {
@@ -70,7 +70,7 @@ export class HybridRetrievalService implements RetrievalService {
     return Array.from(resultMap.values())
       .sort((a, b) => b.rrfScore - a.rrfScore)
       .slice(0, params.topK)
-      .map(item => ({
+      .map((item) => ({
         ...item.result,
         score: item.rrfScore,
         metadata: {

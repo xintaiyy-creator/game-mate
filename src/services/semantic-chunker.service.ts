@@ -1,9 +1,6 @@
-import { cpuUsage } from "node:process";
 import type {
   DocumentBlock,
   Chunk,
-  ParagraphBlock,
-  ListBlock,
   HeadingPathItem,
 } from "../types/document.types.js";
 

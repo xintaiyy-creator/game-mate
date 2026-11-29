@@ -19,14 +19,3 @@ export interface RetrievalResult {
   // Rerank 后的相关性分数
   rerankScore?: number;
 }
-
-/**
- * 已持久化的 Chunk
- */
-export interface StoredChunk {
-  id: string;
-  documentId: string;
-  content: string;
-  vector: number[];
-  metadata?: Record<string, unknown>;
-}

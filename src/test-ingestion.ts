@@ -1,179 +1,226 @@
-import { Chunker } from "./test-support/chunker.js";
+import "dotenv/config";
+import { IngestionService } from "./services/ingestion.service.js";
+import { MarkdownParser } from "./services/parsers/markdown-parser.js";
+import { SemanticChunker } from "./services/semantic-chunker.service.js";
+import { QwenEmbeddingService } from "./services/qwen-embedding.service.js";
+import { PostgresRepository } from "./repositories/postgres.repository.js";
+import { Pool } from "pg";
 import type { EmbeddingService } from "./services/embedding.service.js";
 
-import { SQLiteIngestion } from "./test-support/sqlite-ingestion.js";
-import { VectorStoreRepository } from "./repositories/vector-store.repository.js";
+const parser = new MarkdownParser();
+const semanticChunker = new SemanticChunker();
+const apiKey = process.env.QWEN_API_KEY;
+const baseURL = process.env.QWEN_BASE_URL;
 
-const fakeEmbedding: EmbeddingService = {
+if (!apiKey) {
+  throw new Error("QWEN_API_KEY 未配置，请检查 .env 文件");
+}
+
+if (!baseURL) {
+  throw new Error("QWEN_BASE_URL 未配置，请检查 .env 文件");
+}
+
+const embedding = new QwenEmbeddingService(apiKey, baseURL);
+const pool = new Pool();
+const postgreRepository = new PostgresRepository(pool);
+
+let count = 0;
+
+const failEmbedding: EmbeddingService = {
   async embed(text) {
-    const vector = new Array(768).fill(0);
-    vector[0] = text.length / 100;
-    vector[1] = 1;
-    return vector;
+    count++;
+    console.log(`[FailEmbedding] 第 ${count} 次调用`);
+    if (count === 3) {
+      throw new Error("Simulated Embedding API failure");
+    }
+
+    return embedding.embed(text);
   },
 };
-const chunker = new Chunker(100, 20);
-const repository = new VectorStoreRepository();
-const ingestion = new SQLiteIngestion(chunker, fakeEmbedding, repository);
+async function test() {
+  const ingestion = new IngestionService(
+    parser,
+    semanticChunker,
+    failEmbedding,
+    postgreRepository,
+    pool,
+  );
 
-function copyDocChunks(documentId: string) {
-  const document = repository.findDocumentById(documentId);
-  if (!document) {
-    throw new Error(`Document not found: ${documentId}`);
+  const markdown = `
+# 黑神话：悟空
+
+## 黑风山
+
+黑风山是游戏第一回的重要区域，包含多个探索地点和头目。
+
+### 灵虚子
+
+灵虚子位于观音禅院，是黑风山的重要 Boss。
+
+攻击方式：
+- 爪击
+- 扑击
+- 撕咬
+
+战斗技巧：
+1. 观察攻击前摇
+2. 闪避攻击
+3. 抓住攻击结束后的硬直反击
+
+### 广智
+
+广智使用火属性武器。
+
+攻击方式：
+- 火焰攻击
+- 冲刺攻击
+
+战斗技巧：
+1. 注意火属性伤害
+2. 保持适当距离
+`;
+
+  const blocks = parser.parse(markdown);
+  const chunks = semanticChunker.split(blocks);
+
+  console.table(
+    chunks.map((chunk) => ({
+      chunkIndex: chunk.chunkIndex,
+      length: chunk.content.length,
+      headingPath: chunk.headingPath.map((item) => item.content).join(" > "),
+      content: chunk.content.slice(0, 50),
+    })),
+  );
+
+  const result = await ingestion.ingestDocument({
+    name: "SemanticChunker端到端测试",
+    content: markdown,
+  });
+
+  return result;
+}
+
+async function testRetrieval() {
+  const questions = [
+    "灵虚子位于哪里？",
+    "灵虚子有哪些攻击方式？",
+    "广智使用什么属性的武器？",
+  ];
+
+  for (const question of questions) {
+    const queryVector = await embedding.embed(question);
+
+    const results = await postgreRepository.searchSimilarChunks({
+      queryVector,
+      topK: 3,
+      documentId: "be880f4a-644c-4041-8855-cc2fb4c5434b",
+    });
+
+    console.log(`\n问题：${question}`);
+
+    console.table(
+      results.map((item, index) => ({
+        rank: index + 1,
+        content: item.content.slice(0, 60),
+        distance: item.distance,
+        headingPath: JSON.stringify(item.metadata?.headingPath),
+      })),
+    );
   }
-  const chunks = repository
-    .findAll()
-    .filter((chunk) => chunk.documentId === documentId);
+}
 
-  const backDocument = { ...document };
-  const backChunks = chunks.map((chunk) => ({
-    id: chunk.id,
-    documentId: chunk.documentId,
-    content: chunk.content,
-    vector: chunk.vector.map((v) => v),
-    metadata: chunk.metadata ? { ...chunk.metadata } : undefined,
-  }));
-  return {
-    document: backDocument,
-    chunks: backChunks,
-  };
+async function update() {
+  const ingestion = new IngestionService(
+    parser,
+    semanticChunker,
+    embedding,
+    postgreRepository,
+    pool,
+  );
+
+  const markdown = `
+### 灵虚子
+
+灵虚子位于观音禅院，是黑风山的重要 Boss。
+
+灵虚子还具有强力的扑击攻击。
+
+攻击方式：
+- 爪击
+- 扑击
+- 撕咬
+- 冲撞
+`;
+
+  const failureTestMarkdown = `
+## 灵虚子
+
+${"灵虚子的第一段攻击介绍。".repeat(40)}
+
+## 广智
+
+${"广智的武器和攻击介绍。".repeat(40)}
+
+## 黑熊精
+
+${"黑熊精的战斗技巧介绍。".repeat(40)}
+`;
+
+  const blocks = parser.parse(failureTestMarkdown);
+  const chunks = semanticChunker.split(blocks);
+
+  console.log("测试 Chunk 数量：", chunks.length);
+
+  console.table(
+    chunks.map((chunk) => ({
+      chunkIndex: chunk.chunkIndex,
+      length: chunk.content.length,
+      headingPath: chunk.headingPath.map((item) => item.content).join(" > "),
+      content: chunk.content.slice(0, 50),
+    })),
+  );
+
+  try {
+    await ingestion.updateDocument({
+      documentId: "be880f4a-644c-4041-8855-cc2fb4c5434b",
+      name: "数据库事务回滚测试",
+      content: failureTestMarkdown,
+    });
+  } catch (error) {
+    console.error("预期中的数据库异常：", error);
+  }
+}
+
+async function deleteDoc() {
+  const ingestion = new IngestionService(
+    parser,
+    semanticChunker,
+    embedding,
+    postgreRepository,
+    pool,
+  );
+
+  try {
+    await ingestion.deleteDocument("be880f4a-644c-4041-8855-cc2fb4c5434b");
+  } catch (error) {
+    console.error("删除异常：", error);
+  }
 }
 
 async function main() {
-  let aId = "";
-  let bId = "";
   try {
-    const resultA = await ingestion.ingest({
-      filename: "delete-target-test.txt",
-      content: `
-      这是删除测试文档A，这是删除测试文档A，这是删除测试文档A，这是删除测试文档A，这是删除测试文档A，这是删除测试文档A，
-      这是删除测试文档A，这是删除测试文档A，这是删除测试文档A，这是删除测试文档A，这是删除测试文档A，这是删除测试文档A，这是删除测试文档A，
-      这是删除测试文档A，这是删除测试文档A，这是删除测试文档A，这是删除测试文档A，这是删除测试文档A，
-    `,
-    });
-    aId = resultA.documentId;
+    // const result = await test();
+    // console.log("入库结果：", result);
 
-    console.log("入库结果：", resultA);
+    // await testRetrieval();
 
-    const chunksA = repository
-      .findAll()
-      .filter((chunk) => chunk.documentId === resultA.documentId);
-
-    console.log(
-      "数据库实际保存的 Chunk 数量：",
-      chunksA.length,
-      chunksA.map((chunk) => chunk.id),
-    );
-
-    const resultB = await ingestion.ingest({
-      filename: "delete-keep-test.txt",
-      content: `
-      这是保留的测试文档B，这是保留的测试文档B，这是保留的测试文档B，这是保留的测试文档B，这是保留的测试文档B，这是保留的测试文档B，这是保留的测试文档B，这是保留的测试文档B，
-      这是保留的测试文档B，这是保留的测试文档B，这是保留的测试文档B，这是保留的测试文档B，这是保留的测试文档B，这是保留的测试文档B，
-    `,
-    });
-
-    bId = resultB.documentId;
-
-    console.log("入库结果：", resultB);
-
-    const chunksB = repository
-      .findAll()
-      .filter((chunk) => chunk.documentId === resultB.documentId);
-
-    console.log(
-      "数据库实际保存的 Chunk 数量：",
-      chunksB.length,
-      chunksB.map((chunk) => chunk.id),
-    );
-
-    const snapshotA = copyDocChunks(resultA.documentId);
-    const snapshotB = copyDocChunks(resultB.documentId);
-    console.log(
-      "快照A的 Chunk 数量：",
-      snapshotA.chunks.length,
-      snapshotA.chunks.map((chunk) => chunk.id),
-    );
-
-    console.log(
-      "快照B的 Chunk 数量：",
-      snapshotB.chunks.length,
-      snapshotB.chunks.map((chunk) => chunk.id),
-    );
-
-    repository.deleteDocumentById(resultA.documentId);
-    console.log("已执行 A 文档删除");
-
-    const afterDocumentA = repository.findDocumentById(resultA.documentId);
-    const afterDocumentB = repository.findDocumentById(resultB.documentId);
-
-    const afterChunks = repository.findAll();
-
-    const afterChunksA = afterChunks.filter(
-      (chunk) => chunk.documentId === resultA.documentId,
-    );
-
-    const afterChunksB = afterChunks.filter(
-      (chunk) => chunk.documentId === resultB.documentId,
-    );
-
-    console.log(
-      "删除快照A的 Chunk 数量：",
-      afterChunksA.length,
-      afterChunksA.map((chunk) => chunk.id),
-    );
-
-    console.log(
-      "快照B的 Chunk 数量：",
-      afterChunksB.length,
-      afterChunksB.map((chunk) => chunk.id),
-    );
-
-    const documentADeleted = !afterDocumentA;
-    console.log("A是否已删除：", documentADeleted);
-    const documentUnchanged =
-      !!afterDocumentB &&
-      snapshotB.document?.id === afterDocumentB?.id &&
-      snapshotB.document.filename === afterDocumentB.filename &&
-      snapshotB.document.createdAt === afterDocumentB.createdAt;
-    console.log("删除后 B的document是否保持不变：", documentUnchanged);
-
-    let chunksUnchanged = snapshotB.chunks.length === afterChunksB.length;
-    snapshotB.chunks.forEach((beforeChunk) => {
-      // 找到故障后的对应 Chunk
-      const afterChunk = afterChunksB.find((ac) => beforeChunk.id === ac.id);
-      if (!afterChunk) {
-        chunksUnchanged = false;
-      }
-      // 比较 id、content、vector
-      chunksUnchanged =
-        chunksUnchanged &&
-        !!afterChunk &&
-        // 当前 Chunk 的比较结果
-        beforeChunk.id === afterChunk?.id &&
-        beforeChunk.content === afterChunk?.content &&
-        beforeChunk.vector.length === afterChunk.vector.length &&
-        beforeChunk.vector.every(
-          (value, index) => value === afterChunk?.vector[index],
-        );
-    });
-    console.log("删除后 Chunk 是否保持不变：", chunksUnchanged);
-  } catch (err) {
-    console.error("级联删除测试失败：", err);
-    throw err;
+    // await update();
+    await deleteDoc();
+  } catch (error) {
+    console.error(error);
   } finally {
-    if (aId) {
-      repository.deleteDocumentById(aId);
-    }
-
-    if (bId) {
-      repository.deleteDocumentById(bId);
-    }
-    console.log("测试数据清理完成");
+    await pool.end();
   }
 }
 
-main().catch((error) => {
-  console.error("入库测试失败：", error);
-  process.exitCode = 1;
-});
+main();

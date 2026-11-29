@@ -45,7 +45,7 @@ export type DocumentBlock =
   | TableBlock
   | ImageBlock;
 
-export interface DocumentParse {
+export interface DocumentParser {
   parse(content: string): DocumentBlock[];
 }
 

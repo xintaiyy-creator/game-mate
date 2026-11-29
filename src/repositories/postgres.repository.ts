@@ -29,6 +29,26 @@ export class PostgresRepository {
     });
   }
 
+  async findDocumentByIdForUpdate(
+    id: string,
+    client: PoolClient,
+  ): Promise<DocumentRecord | null> {
+    const query = `
+    SELECT
+      id,
+      name,
+      created_at AS "createdAt",
+      updated_at AS "updatedAt"
+    FROM documents
+    WHERE id = $1
+    FOR UPDATE
+  `;
+
+    const result = await client.query<DocumentRecord>(query, [id]);
+
+    return result.rows[0] ?? null;
+  }
+
   async createDocument(
     name: string,
     client: PoolClient,
@@ -42,9 +62,9 @@ export class PostgresRepository {
     return document;
   }
 
-  deleteDocumentById(id: string): Promise<void> {
+  deleteDocumentById(id: string, client: PoolClient): Promise<void> {
     const query = `DELETE FROM documents WHERE id = $1`;
-    return this.pool.query(query, [id]).then((result) => {
+    return client.query(query, [id]).then((result) => {
       if (result.rowCount === 0) {
         throw new Error(`Document with id ${id} not found`, {
           cause: { code: "DOCUMENT_NOT_FOUND" },
@@ -62,6 +82,18 @@ export class PostgresRepository {
       }));
       return chunks;
     });
+  }
+
+  async deleteChunksByDocumentId(
+    documentId: string,
+    client: PoolClient,
+  ): Promise<void> {
+    const query = `
+    DELETE FROM chunks
+    WHERE document_id = $1
+  `;
+
+    await client.query(query, [documentId]);
   }
 
   async createChunks(
@@ -109,5 +141,34 @@ export class PostgresRepository {
       params.documentId ?? null,
     ]);
     return result.rows;
+  }
+
+  async updateDocument(
+    id: string,
+    name: string,
+    client: PoolClient,
+  ): Promise<DocumentRecord> {
+    const query = `
+    UPDATE documents
+    SET
+      name = $2,
+      updated_at = NOW()
+    WHERE id = $1
+    RETURNING
+      id,
+      name,
+      created_at AS "createdAt",
+      updated_at AS "updatedAt"
+  `;
+
+    const result = await client.query<DocumentRecord>(query, [id, name]);
+
+    const document = result.rows[0];
+
+    if (!document) {
+      throw new Error(`Document with id ${id} not found`);
+    }
+
+    return document;
   }
 }

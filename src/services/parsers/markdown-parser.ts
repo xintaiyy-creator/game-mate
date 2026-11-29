@@ -2,7 +2,7 @@ import type {
   HeadingPathItem,
   DocumentBlock,
 } from "../../types/document.types.js";
-import type { DocumentParser } from "./document-parser.js";
+import type { DocumentParser } from "../../types/document.types.js";
 
 export class MarkdownParser implements DocumentParser {
   parse(content: string): DocumentBlock[] {
