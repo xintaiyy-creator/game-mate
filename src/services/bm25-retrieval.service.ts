@@ -1,21 +1,47 @@
+import type { ChunkRecord } from "../types/postgres.types.js";
+import type { HeadingPathItem } from "../types/document.types.js";
+
 interface BM25Document {
+  id: string;
+  documentId: string;
+  chunkIndex: number;
+
   content: string;
   tokens: string[];
   termFrequency: Map<string, number>;
   length: number;
+
+  headingPath: HeadingPathItem[];
+  headingTokens: string[];
+  headingTermFrequency: Map<string, number>;
+
+  metadata: Record<string, unknown>;
 }
 
-interface BM25Index {
+export interface BM25Index {
   documents: BM25Document[];
+
+  // 正文统计
   documentFrequency: Map<string, number>;
   idf: Map<string, number>;
+
+  // 标题统计
+  headingDocumentFrequency: Map<string, number>;
+  headingIdf: Map<string, number>;
+
   averageDocumentLength: number;
 }
 
 interface BM25SearchResult {
+  id: string;
+  documentId: string;
+  chunkIndex: number;
   content: string;
+  metadata: Record<string, unknown>;
+  contentScore: number;
+  headingScore: number;
+  finalScore: number;
   score: number;
-  index: number;
 }
 
 export class BM25RetrievalService {
@@ -23,8 +49,8 @@ export class BM25RetrievalService {
   private readonly b = 0.75;
   private index: BM25Index | null = null;
 
-  build(contents: string[]): void {
-    this.index = this.buildIndex(contents);
+  build(chunks: ChunkRecord[]): void {
+    this.index = this.buildIndex(chunks);
   }
 
   private getIndex(): BM25Index {
@@ -35,8 +61,12 @@ export class BM25RetrievalService {
     return this.index;
   }
 
-  search(params: { query: string; topK: number }): BM25SearchResult[] {
-    const { query, topK } = params;
+  search(params: {
+    query: string;
+    topK: number;
+    documentId?: string;
+  }): BM25SearchResult[] {
+    const { query, topK, documentId } = params;
 
     if (!query.trim()) {
       throw new Error("Query cannot be empty");
@@ -46,25 +76,48 @@ export class BM25RetrievalService {
       throw new Error("topK must be a positive integer");
     }
 
-    // 1. 查询知识库索引
-
     const index = this.getIndex();
 
-    // 2. 查询分词
     const queryTokens = [...new Set(this.tokenize(query))];
 
-    // 3. 计算每个 Chunk 的 BM25 得分
-    const results = index.documents.map((document, i) => ({
-      content: document.content,
-      index: i,
-      score: this.calculateBM25(queryTokens, document, index),
-    }));
+    if (queryTokens.length === 0) {
+      return [];
+    }
 
-    // 4. 按得分降序排序
-    // 5. 返回 TopK
+    const documents =
+      documentId !== undefined
+        ? index.documents.filter((doc) => doc.documentId === documentId)
+        : index.documents;
+
+    const headingWeight = 2;
+
+    const results = documents.map((document) => {
+      const contentScore = this.calculateBM25(queryTokens, document, index);
+
+      const headingScore = this.calculateHeadingScore(
+        queryTokens,
+        document,
+        index,
+      );
+
+      const finalScore = contentScore + headingWeight * headingScore;
+
+      return {
+        id: document.id,
+        documentId: document.documentId,
+        chunkIndex: document.chunkIndex,
+        content: document.content,
+        metadata: document.metadata,
+        contentScore,
+        headingScore,
+        finalScore,
+        score: finalScore,
+      };
+    });
+
     return results
       .filter((item) => item.score > 0)
-      .sort((a, b) => b.score - a.score)
+      .sort((a, b) => b.score - a.score || a.chunkIndex - b.chunkIndex)
       .slice(0, topK);
   }
 
@@ -142,39 +195,79 @@ export class BM25RetrievalService {
     return idfMap;
   }
 
-  private buildIndex(contents: string[]): BM25Index {
-    if (contents.length === 0) {
+  private buildIndex(chunks: ChunkRecord[]): BM25Index {
+    if (chunks.length === 0) {
       throw new Error("BM25 documents cannot be empty");
     }
     // 1. 遍历所有 Chunk
-    const chunks: BM25Document[] = [];
-    contents.forEach((content) => {
+    const documents: BM25Document[] = chunks.map((chunk) => {
       // 2. tokenize
-      const tokens = this.tokenize(content);
-      // 3. 计算每个 Chunk 的 TF
-      const tfMap = this.calculateTermFrequency(tokens);
-      chunks.push({
-        content,
+      const tokens = this.tokenize(chunk.content);
+
+      const headingPath = chunk.metadata.headingPath;
+
+      const headingText = Array.isArray(headingPath)
+        ? headingPath
+            .filter((item) => item.level > 1)
+            .map((item) => {
+              if (
+                typeof item === "object" &&
+                item !== null &&
+                "content" in item &&
+                typeof item.content === "string"
+              ) {
+                return item.content;
+              }
+
+              return "";
+            })
+            .map((text) => text.replace(/^\s*\d+(?:\.\d+)*[.、．]?\s*/, ""))
+            .filter(Boolean)
+            .join(" ")
+        : "";
+
+      const headingTokens = [...new Set(this.tokenize(headingText))];
+      const headingTermFrequency = this.calculateTermFrequency(headingTokens);
+
+      return {
+        id: chunk.id,
+        documentId: chunk.documentId,
+        chunkIndex: chunk.chunkIndex,
+        content: chunk.content,
         tokens,
-        termFrequency: tfMap,
+        termFrequency: this.calculateTermFrequency(tokens),
         length: tokens.length,
-      });
+        headingPath: headingPath as HeadingPathItem[],
+        headingTokens,
+        headingTermFrequency,
+        metadata: chunk.metadata ?? {},
+      };
     });
+
     // 4. 计算整个知识库的 DF
     const dfMap = this.calculateDocumentFrequency(
-      chunks.map((doc) => doc.tokens),
+      documents.map((doc) => doc.tokens),
     );
     // 5. 计算 IDF
-    const idf = this.calculateIDF(chunks.length, dfMap);
+    const idf = this.calculateIDF(documents.length, dfMap);
+
+    const headingDfMap = this.calculateDocumentFrequency(
+      documents.map((doc) => doc.headingTokens),
+    );
+
+    const headingIdf = this.calculateIDF(documents.length, headingDfMap);
+
     // 6. 计算平均文档长度
-    const totalLength = chunks.reduce((sum, chunk) => sum + chunk.length, 0);
-    const avgdl = totalLength / chunks.length;
+    const totalLength = documents.reduce((sum, doc) => sum + doc.length, 0);
+    const averageDocumentLength = totalLength / documents.length;
     // 7. 返回 BM25Index
     return {
-      documents: chunks,
+      documents,
       documentFrequency: dfMap,
       idf,
-      averageDocumentLength: avgdl,
+      headingDocumentFrequency: headingDfMap,
+      headingIdf,
+      averageDocumentLength,
     };
   }
 
@@ -210,6 +303,26 @@ export class BM25RetrievalService {
 
       // 5. 累加最终得分
       score += idf * tfScore;
+    }
+
+    return score;
+  }
+
+  private calculateHeadingScore(
+    queryTokens: string[],
+    document: BM25Document,
+    index: BM25Index,
+  ): number {
+    let score = 0;
+
+    for (const token of queryTokens) {
+      const tf = document.headingTermFrequency.get(token) ?? 0;
+
+      const idf = index.headingIdf.get(token) ?? 0;
+
+      if (tf > 0) {
+        score += idf;
+      }
     }
 
     return score;

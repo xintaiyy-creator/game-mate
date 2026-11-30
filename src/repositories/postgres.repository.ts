@@ -84,6 +84,27 @@ export class PostgresRepository {
     });
   }
 
+  async findAllChunks(): Promise<ChunkRecord[]> {
+    const query = `
+    SELECT
+      id,
+      document_id AS "documentId",
+      chunk_index AS "chunkIndex",
+      content,
+      embedding,
+      metadata
+    FROM chunks
+    ORDER BY document_id, chunk_index
+  `;
+
+    const result = await this.pool.query<ChunkRow>(query);
+
+    return result.rows.map((row) => ({
+      ...row,
+      embedding: JSON.parse(row.embedding) as number[],
+    }));
+  }
+
   async deleteChunksByDocumentId(
     documentId: string,
     client: PoolClient,
