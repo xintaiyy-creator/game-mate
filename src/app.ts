@@ -5,11 +5,12 @@ import cors from "cors";
 import { QwenEmbeddingService } from "./services/qwen-embedding.service.js";
 import { pool } from "./config/postgres.js";
 import { PostgresRepository } from "./repositories/postgres.repository.js";
-import { PostgresRetrievalService } from "./services/postgres-retrieval.service.js";
+import { HybridRetrievalService } from "./services/hybrid-retrieval.service.js";
 import { DeepSeekRerankService } from "./services/deepseek-rerank.service.js";
 import { DeepSeekLLMService } from "./services/deepseek-llm.service.js";
 import { RAGService } from "./services/rag.service.js";
 import { ChatController } from "./controllers/chat.controller.js";
+import { BM25RetrievalService } from "./services/bm25-retrieval.service.js";
 
 async function bootstrap() {
   // 1. 检查环境变量
@@ -30,15 +31,17 @@ async function bootstrap() {
     process.env.QWEN_BASE_URL ?? "",
   );
 
+  const bm25 = new BM25RetrievalService();
+
   const repository = new PostgresRepository(pool);
-  const retrieval = new PostgresRetrievalService(repository);
+  const retrieval = new HybridRetrievalService(embedding, bm25, repository);
 
   // 3. 初始化 Rerank 和 LLM
   const rerank = new DeepSeekRerankService(deepseekApiKey);
   const llm = new DeepSeekLLMService(deepseekApiKey);
 
   // 4. 组装 RAGService
-  const ragService = new RAGService(embedding, retrieval, rerank, llm);
+  const ragService = new RAGService(retrieval, rerank, llm);
 
   // 5. 创建 Controller
   const chatController = new ChatController(ragService);

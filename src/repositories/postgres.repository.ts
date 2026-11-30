@@ -154,7 +154,7 @@ export class PostgresRepository {
       throw new Error("queryVector 包含非法数值");
     }
     const queryVectorString = `[${params.queryVector.join(",")}]`;
-    const query = `SELECT id,document_id AS "documentId",content,metadata,embedding <=> $1::vector AS distance FROM chunks WHERE ($3::uuid IS NULL OR document_id = $3::uuid) ORDER BY embedding <=> $1::vector ASC LIMIT $2`;
+    const query = `SELECT id,document_id AS "documentId",chunk_index AS "chunkIndex",content,metadata,embedding <=> $1::vector AS distance FROM chunks WHERE ($3::uuid IS NULL OR document_id = $3::uuid) ORDER BY embedding <=> $1::vector ASC LIMIT $2`;
 
     const result = await this.pool.query<SimilarChunkRecord>(query, [
       queryVectorString,

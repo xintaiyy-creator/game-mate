@@ -6,9 +6,6 @@ export interface ChatMessage {
   content: string;
 }
 
-/**
- * 知识库检索结果
- */
 export interface RetrievalResult {
   id: string;
   content: string;
@@ -18,4 +15,24 @@ export interface RetrievalResult {
   metadata?: Record<string, unknown>;
   // Rerank 后的相关性分数
   rerankScore?: number;
+}
+
+export interface HybridRetrievalResult {
+  id: string;
+  documentId: string;
+  chunkIndex: number;
+  content: string;
+  metadata: Record<string, unknown>;
+
+  vectorRank?: number;
+  keywordRank?: number;
+
+  vectorDistance?: number;
+  keywordScore?: number;
+
+  rrfScore: number;
+}
+
+export interface RerankedRetrievalResult extends HybridRetrievalResult {
+  rerankScore: number;
 }

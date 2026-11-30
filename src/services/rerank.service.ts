@@ -1,9 +1,12 @@
-import type { RetrievalResult } from "../types/rag.types.ts";
+import type {
+  HybridRetrievalResult,
+  RerankedRetrievalResult,
+} from "../types/rag.types.js";
 
 export interface RerankService {
   rerank(params: {
     query: string;
-    candidates: RetrievalResult[];
+    candidates: HybridRetrievalResult[];
     topN: number;
-  }): Promise<RetrievalResult[]>;
+  }): Promise<RerankedRetrievalResult[]>;
 }

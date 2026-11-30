@@ -25,6 +25,7 @@ export interface ChunkRecord {
 export interface SimilarChunkRecord {
   id: string;
   documentId: string;
+  chunkIndex: number;
   content: string;
   metadata: Record<string, unknown>;
   distance: number;

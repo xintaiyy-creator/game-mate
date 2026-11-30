@@ -47,17 +47,3 @@ export function rrfFusion(
   );
   return rrfArray.sort((a, b) => b.rrfScore - a.rrfScore);
 }
-
-// function deduplicateResults(results: RetrievalResult[]): RetrievalResult[] {
-//   const equiMap = new Map<string, number>();
-//   results.forEach((rec) => {
-//     if (!equiMap.has(rec.id)) {
-//       equiMap.set(rec.id, rec.score);
-//     }
-//   });
-//   const rrfArray = Array.from(equiMap.entries(), ([id, score]) => ({
-//     id,
-//     score,
-//   }));
-//   return rrfArray;
-// }

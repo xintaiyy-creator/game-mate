@@ -1,4 +1,7 @@
-import type { RetrievalResult } from "../types/rag.types.js";
+import type {
+  HybridRetrievalResult,
+  RerankedRetrievalResult,
+} from "../types/rag.types.js";
 import type { RerankService } from "./rerank.service.js";
 import type { DeepSeekResponse } from "./deepseek-llm.service.js";
 
@@ -15,10 +18,18 @@ export class DeepSeekRerankService implements RerankService {
 
   async rerank(params: {
     query: string;
-    candidates: RetrievalResult[];
+    candidates: HybridRetrievalResult[];
     topN: number;
-  }): Promise<RetrievalResult[]> {
+  }): Promise<RerankedRetrievalResult[]> {
     const { query, candidates, topN } = params;
+
+    if (!Number.isInteger(topN) || topN <= 0) {
+      throw new Error("topN must be a positive integer");
+    }
+
+    if (!query.trim()) {
+      throw new Error("Query cannot be empty");
+    }
 
     if (candidates.length === 0) {
       return [];
@@ -70,6 +81,7 @@ ${JSON.stringify(
         "Content-Type": "application/json",
         Authorization: `Bearer ${this.apiKey}`,
       },
+      signal: AbortSignal.timeout(30000),
       body: JSON.stringify({
         model: this.model,
         messages: [
@@ -133,7 +145,11 @@ ${JSON.stringify(
         ) {
           return false;
         }
-
+        if (seen.size !== candidates.length) {
+          console.warn(
+            `[Rerank] 候选数量不一致：输入 ${candidates.length}，返回 ${seen.size}`,
+          );
+        }
         seen.add(item.id);
         return true;
       })

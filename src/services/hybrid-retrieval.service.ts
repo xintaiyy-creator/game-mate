@@ -1,84 +1,100 @@
-import type { RetrievalResult } from "../types/rag.types.js";
-import type { RetrievalService } from "./retrieval.service.js";
+import type { EmbeddingService } from "./embedding.service.js";
+import type { BM25RetrievalService } from "./bm25-retrieval.service.js";
+import type { PostgresRepository } from "../repositories/postgres.repository.js";
+import type { HybridRetrievalResult } from "../types/rag.types.js";
 
-export class HybridRetrievalService implements RetrievalService {
+export class HybridRetrievalService {
+  private readonly rrfK = 60;
+
   constructor(
-    private vectorRetrieval: RetrievalService,
-    private keywordRetrieval: {
-      search(params: { query: string; topK: number }): Promise<RetrievalResult[]>;
-    },
-    private rrfK = 60,
+    private readonly embedding: EmbeddingService,
+    private readonly bm25: BM25RetrievalService,
+    private readonly repository: PostgresRepository,
   ) {}
 
   async search(params: {
     query: string;
-    queryVector: number[];
     topK: number;
-  }): Promise<RetrievalResult[]> {
-    // 1. 并行执行两路检索
+    documentId?: string;
+  }): Promise<HybridRetrievalResult[]> {
+    const { query, topK, documentId } = params;
+
+    if (!query.trim()) {
+      throw new Error("Query cannot be empty");
+    }
+
+    if (!Number.isInteger(topK) || topK <= 0) {
+      throw new Error("topK must be a positive integer");
+    }
+
+    // 1. 确定两路检索的候选数量
+    const candidateTopK = Math.max(topK * 2, 10);
+
+    // 2. Query Embedding
+    const queryVector = await this.embedding.embed(query);
+
+    // 3. 并行执行向量检索和 BM25 检索
     const [vectorResults, keywordResults] = await Promise.all([
-      this.vectorRetrieval.search({
-        query: params.query,
-        queryVector: params.queryVector,
-        topK: 5,
+      this.repository.searchSimilarChunks({
+        queryVector,
+        topK: candidateTopK,
+        ...(documentId !== undefined ? { documentId } : {}),
       }),
-      this.keywordRetrieval.search({
-        query: params.query,
-        topK: 5,
-      }),
+
+      Promise.resolve(
+        this.bm25.search({
+          query,
+          topK: candidateTopK,
+          ...(documentId !== undefined ? { documentId } : {}),
+        }),
+      ),
     ]);
 
-    // 2. 保存每个 Chunk 的融合信息
-    const resultMap = new Map<
-      string,
-      {
-        result: RetrievalResult;
-        vectorRank?: number;
-        keywordRank?: number;
-        rrfScore: number;
-      }
-    >();
+    // 4. RRF 融合
+    const resultMap = new Map<string, HybridRetrievalResult>();
 
-    // 3. 记录 Vector Search 排名
+    // 5. 处理向量检索结果
     vectorResults.forEach((item, index) => {
+      const rank = index + 1;
+
       resultMap.set(item.id, {
-        result: item,
-        vectorRank: index + 1,
-        rrfScore: 1 / (this.rrfK + index + 1),
+        id: item.id,
+        documentId: item.documentId,
+        chunkIndex: item.chunkIndex,
+        content: item.content,
+        metadata: item.metadata,
+        vectorRank: rank,
+        vectorDistance: Number(item.distance),
+        rrfScore: 1 / (this.rrfK + rank),
       });
     });
 
-    // 4. 记录 Keyword Search 排名
+    // 6. 处理 BM25 检索结果
     keywordResults.forEach((item, index) => {
-      const existing = resultMap.get(item.id);
       const rank = index + 1;
-      const keywordScore = 1 / (this.rrfK + rank);
+      const existing = resultMap.get(item.id);
 
       if (existing) {
         existing.keywordRank = rank;
-        existing.rrfScore += keywordScore;
+        existing.keywordScore = item.score;
+        existing.rrfScore += 1 / (this.rrfK + rank);
       } else {
         resultMap.set(item.id, {
-          result: item,
+          id: item.id,
+          documentId: item.documentId,
+          chunkIndex: item.chunkIndex,
+          content: item.content,
+          metadata: item.metadata,
           keywordRank: rank,
-          rrfScore: keywordScore,
+          keywordScore: item.score,
+          rrfScore: 1 / (this.rrfK + rank),
         });
       }
     });
 
-    // 5. 按 RRF 分数从高到低排序
-    return Array.from(resultMap.values())
-      .sort((a, b) => b.rrfScore - a.rrfScore)
-      .slice(0, params.topK)
-      .map((item) => ({
-        ...item.result,
-        score: item.rrfScore,
-        metadata: {
-          ...item.result.metadata,
-          vectorRank: item.vectorRank,
-          keywordRank: item.keywordRank,
-          rrfScore: item.rrfScore,
-        },
-      }));
+    // 7. 排序并返回 TopK
+    return [...resultMap.values()]
+      .sort((a, b) => b.rrfScore - a.rrfScore || a.chunkIndex - b.chunkIndex)
+      .slice(0, topK);
   }
 }
