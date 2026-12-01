@@ -5,6 +5,7 @@ import type { ChatMessage } from "../types/rag.types.ts";
 
 export class RAGService {
   private readonly similarityThreshold = 0.75;
+  private readonly answerabilityThreshold = 0.8;
   constructor(
     private retrieval: HybridRetrievalService,
     private rerank: RerankService,
@@ -46,9 +47,60 @@ export class RAGService {
       );
     });
 
+    console.log("\n[RAG] Rerank 详细分析：");
+
+    reranked.forEach((item, index) => {
+      console.log({
+        rank: index + 1,
+        rerankScore: item.rerankScore,
+        headingPath: item.metadata?.headingPath,
+        content: item.content,
+      });
+    });
+
+    const maxRerankScore = reranked.reduce(
+      (max, item) => Math.max(max, item.rerankScore ?? 0),
+      0,
+    );
+
+    console.log(`[RAG] 最高 Rerank 分数：${maxRerankScore.toFixed(4)}`);
+
+    if (maxRerankScore < this.answerabilityThreshold) {
+      console.log("[RAG] 判断结果：知识库没有足够相关的答案资料");
+
+      return "根据当前知识库资料，无法回答这个问题。";
+    }
+
     // 4. 组装上下文
     const context = reranked
-      .map((item, index) => `[资料${index + 1}]\n${item.content}`)
+      .map((item, index) => {
+        const headingPath = item.metadata?.headingPath;
+
+        const headingText = Array.isArray(headingPath)
+          ? headingPath
+              .map((item) => {
+                if (
+                  typeof item === "object" &&
+                  item !== null &&
+                  "content" in item &&
+                  typeof item.content === "string"
+                ) {
+                  return item.content;
+                }
+
+                return "";
+              })
+              .filter(Boolean)
+              .join(" > ")
+          : "";
+
+        return `
+[资料${index + 1}]
+所属章节：${headingText}
+正文：
+${item.content}
+`;
+      })
       .join("\n\n");
 
     // 5. 组装 Prompt

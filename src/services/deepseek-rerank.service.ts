@@ -53,6 +53,10 @@ export class DeepSeekRerankService implements RerankService {
 3. 每条候选资料都必须评分。
 4. 按 score 从高到低排序。
 5. 只能返回 JSON，不要输出 Markdown 或解释。
+6. headingPath 是资料的上下文信息，
+   必须结合标题层级和正文判断资料所属的实体。
+7. 当标题明确指出资料所属对象时，
+   可以依据标题确定正文描述的对象。
 
 输出格式：
 {
@@ -68,6 +72,7 @@ ${query}
 ${JSON.stringify(
   candidates.map((item) => ({
     id: item.id,
+    headingPath: item.metadata?.headingPath ?? [],
     content: item.content,
   })),
   null,
@@ -145,11 +150,7 @@ ${JSON.stringify(
         ) {
           return false;
         }
-        if (seen.size !== candidates.length) {
-          console.warn(
-            `[Rerank] 候选数量不一致：输入 ${candidates.length}，返回 ${seen.size}`,
-          );
-        }
+
         seen.add(item.id);
         return true;
       })
@@ -158,7 +159,11 @@ ${JSON.stringify(
         rerankScore: item.score,
       }))
       .sort((a, b) => (b.rerankScore ?? 0) - (a.rerankScore ?? 0));
-
+    if (seen.size !== candidates.length) {
+      console.warn(
+        `[Rerank] 候选数量不一致：输入 ${candidates.length}，返回 ${seen.size}`,
+      );
+    }
     return ranked.slice(0, topN);
   }
 }
