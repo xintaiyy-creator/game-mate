@@ -45,10 +45,6 @@ export type DocumentBlock =
   | TableBlock
   | ImageBlock;
 
-export interface DocumentParser {
-  parse(content: string): DocumentBlock[];
-}
-
 export interface Chunk {
   content: string;
   headingPath: HeadingPathItem[];

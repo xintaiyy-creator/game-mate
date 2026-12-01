@@ -1,9 +1,10 @@
-import type { EmbeddingService } from "./embedding.service.js";
+import type { EmbeddingService } from "../../interfaces/embedding.interface.js";
+import type { RetrievalService } from "../../interfaces/retrieval.interface.js";
 import type { BM25RetrievalService } from "./bm25-retrieval.service.js";
-import type { PostgresRepository } from "../repositories/postgres.repository.js";
-import type { HybridRetrievalResult } from "../types/rag.types.js";
+import type { PostgresRepository } from "../../repositories/postgres.repository.js";
+import type { HybridRetrievalResult } from "../../types/rag.types.js";
 
-export class HybridRetrievalService {
+export class HybridRetrievalService implements RetrievalService {
   private readonly rrfK = 60;
 
   constructor(

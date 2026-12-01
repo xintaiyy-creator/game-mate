@@ -1,8 +1,8 @@
-import type { LLMService } from "./services/llm.service.js";
+import type { LLMService } from "../interfaces/llm.interface.js";
 
-import { LLMEvidenceMatchingService } from "./services/llm-evidence-matching.service.js";
+import { LLMEvidenceMatchingService } from "../services/rag/llm-evidence-matching.service.js";
 
-import type { HybridRetrievalResult } from "./types/rag.types.js";
+import type { HybridRetrievalResult } from "../types/rag.types.js";
 
 const candidates: HybridRetrievalResult[] = [
   {

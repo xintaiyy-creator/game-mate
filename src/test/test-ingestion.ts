@@ -1,11 +1,11 @@
 import "dotenv/config";
-import { IngestionService } from "./services/ingestion.service.js";
-import { MarkdownParser } from "./services/parsers/markdown-parser.js";
-import { SemanticChunker } from "./services/semantic-chunker.service.js";
-import { QwenEmbeddingService } from "./services/qwen-embedding.service.js";
-import { PostgresRepository } from "./repositories/postgres.repository.js";
+import { IngestionService } from "../services/ingestion/ingestion.service.js";
+import { MarkdownParser } from "../services/ingestion/markdown-parser.js";
+import { SemanticChunker } from "../services/ingestion/semantic-chunker.service.js";
+import { QwenEmbeddingService } from "../services/embedding/qwen-embedding.service.js";
+import { PostgresRepository } from "../repositories/postgres.repository.js";
 import { Pool } from "pg";
-import type { EmbeddingService } from "./services/embedding.service.js";
+import type { EmbeddingService } from "../interfaces/embedding.interface.js";
 
 const parser = new MarkdownParser();
 const semanticChunker = new SemanticChunker();

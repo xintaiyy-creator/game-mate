@@ -1,7 +1,7 @@
-import type { LLMService } from "./llm.service.js";
-import type { QueryDecompositionService } from "./query-decomposition.service.js";
+import type { LLMService } from "../../interfaces/llm.interface.js";
+import type { QueryDecompositionService } from "../../interfaces/query-decomposition.interface.js";
 
-import type { ChatMessage } from "../types/rag.types.js";
+import type { ChatMessage } from "../../types/rag.types.js";
 
 export class LLMQueryDecompositionService implements QueryDecompositionService {
   constructor(private llm: LLMService) {}

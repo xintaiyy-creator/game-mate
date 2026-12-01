@@ -1,9 +1,9 @@
 import type {
   HybridRetrievalResult,
   RerankedRetrievalResult,
-} from "../types/rag.types.js";
-import type { RerankService } from "./rerank.service.js";
-import type { DeepSeekResponse } from "./deepseek-llm.service.js";
+} from "../../types/rag.types.js";
+import type { RerankService } from "../../interfaces/rerank.interface.js";
+import type { DeepSeekResponse } from "../llm/deepseek-llm.service.js";
 
 interface RerankItem {
   id: string;

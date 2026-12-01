@@ -1,4 +1,4 @@
-import type { HybridRetrievalResult } from "../types/rag.types.ts";
+import type { HybridRetrievalResult } from "../types/rag.types.js";
 
 export interface RetrievalService {
   search(params: {

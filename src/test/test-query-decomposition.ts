@@ -1,6 +1,6 @@
-import type { LLMService } from "./services/llm.service.js";
+import type { LLMService } from "../interfaces/llm.interface.js";
 
-import { LLMQueryDecompositionService } from "./services/llm-query-decomposition.service.js";
+import { LLMQueryDecompositionService } from "../services/rag/llm-query-decomposition.service.js";
 
 const mockLLM: LLMService = {
   async chat(messages) {

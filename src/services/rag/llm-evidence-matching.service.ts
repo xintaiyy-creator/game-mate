@@ -1,11 +1,11 @@
-import type { LLMService } from "./llm.service.js";
-import type { EvidenceMatchingService } from "./evidence-matching.service.js";
+import type { LLMService } from "../../interfaces/llm.interface.js";
+import type { EvidenceMatchingService } from "../../interfaces/evidence-matching.interface.js";
 
 import type {
   ChatMessage,
   QuestionEvidence,
   HybridRetrievalResult,
-} from "../types/rag.types.js";
+} from "../../types/rag.types.js";
 
 interface EvidenceMatchResponse {
   hasEvidence: boolean;

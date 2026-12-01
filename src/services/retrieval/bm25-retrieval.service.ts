@@ -1,5 +1,5 @@
-import type { ChunkRecord } from "../types/postgres.types.js";
-import type { HeadingPathItem } from "../types/document.types.js";
+import type { ChunkRecord } from "../../types/postgres.types.js";
+import type { HeadingPathItem } from "../../types/document.types.js";
 
 interface BM25Document {
   id: string;

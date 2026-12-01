@@ -2,14 +2,14 @@ import "dotenv/config";
 
 import { Pool } from "pg";
 
-import { PostgresRepository } from "./repositories/postgres.repository.js";
-import { PostgresRetrievalService } from "./services/postgres-retrieval.service.js";
-import { BM25RetrievalService } from "./services/bm25-retrieval.service.js";
-import { HybridRetrievalService } from "./services/hybrid-retrieval.service.js";
-import { QwenEmbeddingService } from "./services/qwen-embedding.service.js";
-import { DeepSeekRerankService } from "./services/deepseek-rerank.service.js";
-import { DeepSeekLLMService } from "./services/deepseek-llm.service.js";
-import { RAGService } from "./services/rag.service.js";
+import { PostgresRepository } from "../repositories/postgres.repository.js";
+import { PostgresRetrievalService } from "../services/retrieval/postgres-retrieval.service.js";
+import { BM25RetrievalService } from "../services/retrieval/bm25-retrieval.service.js";
+import { HybridRetrievalService } from "../services/retrieval/hybrid-retrieval.service.js";
+import { QwenEmbeddingService } from "../services/embedding/qwen-embedding.service.js";
+import { DeepSeekRerankService } from "../services/rerank/deepseek-rerank.service.js";
+import { DeepSeekLLMService } from "../services/llm/deepseek-llm.service.js";
+import { RAGService } from "../services/rag/rag.service.js";
 
 // 1. 检查环境变量
 const qwenApiKey = process.env.QWEN_API_KEY;

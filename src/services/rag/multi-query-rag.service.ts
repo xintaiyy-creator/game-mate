@@ -1,15 +1,15 @@
-import type { MultiQueryRAGService } from "../types/rag.types.js";
-import type { QueryDecompositionService } from "./query-decomposition.service.js";
-import type { RetrievalService } from "./retrieval.service.js";
-import type { EvidenceMatchingService } from "./evidence-matching.service.js";
-import type { QuestionEvidence } from "../types/rag.types.js";
-import type { DeepSeekRerankService } from "./deepseek-rerank.service.js";
+import type { MultiQueryRAGService } from "../../interfaces/multi-query-rag.interface.js";
+import type { QueryDecompositionService } from "../../interfaces/query-decomposition.interface.js";
+import type { RetrievalService } from "../../interfaces/retrieval.interface.js";
+import type { EvidenceMatchingService } from "../../interfaces/evidence-matching.interface.js";
+import type { QuestionEvidence } from "../../types/rag.types.js";
+import type { RerankService } from "../../interfaces/rerank.interface.js";
 
 export class MultiQueryRAGServiceImpl implements MultiQueryRAGService {
   constructor(
     private decomposer: QueryDecompositionService,
     private retrieval: RetrievalService,
-    private rerank: DeepSeekRerankService,
+    private rerank: RerankService,
     private evidenceMatching: EvidenceMatchingService,
   ) {}
 

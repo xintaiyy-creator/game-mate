@@ -1,13 +1,13 @@
-import type { HybridRetrievalService } from "./hybrid-retrieval.service.ts";
-import type { RerankService } from "./rerank.service.ts";
-import type { LLMService } from "./llm.service.ts";
-import type { ChatMessage } from "../types/rag.types.ts";
+import type { RetrievalService } from "../../interfaces/retrieval.interface.js";
+import type { RerankService } from "../../interfaces/rerank.interface.js";
+import type { LLMService } from "../../interfaces/llm.interface.js";
+import type { ChatMessage } from "../../types/rag.types.js";
 
 export class RAGService {
   private readonly similarityThreshold = 0.75;
   private readonly answerabilityThreshold = 0.8;
   constructor(
-    private retrieval: HybridRetrievalService,
+    private retrieval: RetrievalService,
     private rerank: RerankService,
     private llm: LLMService,
   ) {}

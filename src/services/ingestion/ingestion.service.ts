@@ -1,13 +1,13 @@
-import type { MarkdownParser } from "./parsers/markdown-parser.js";
+import type { DocumentParser } from "../../interfaces/document-parser.interface.js";
 import type { SemanticChunker } from "./semantic-chunker.service.js";
-import type { EmbeddingService } from "./embedding.service.js";
-import type { DocumentRecord } from "../types/postgres.types.js";
-import { PostgresRepository } from "../repositories/postgres.repository.js";
-import { Pool } from "pg";
+import type { EmbeddingService } from "../../interfaces/embedding.interface.js";
+import type { DocumentRecord } from "../../types/postgres.types.js";
+import type { PostgresRepository } from "../../repositories/postgres.repository.js";
+import type { Pool } from "pg";
 
 export class IngestionService {
   constructor(
-    private readonly parser: MarkdownParser,
+    private readonly parser: DocumentParser,
     private readonly chunker: SemanticChunker,
     private readonly embedding: EmbeddingService,
     private readonly repository: PostgresRepository,

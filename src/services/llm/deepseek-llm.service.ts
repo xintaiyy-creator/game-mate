@@ -1,5 +1,5 @@
-import type { ChatMessage } from "../types/rag.types.js";
-import type { LLMService } from "./llm.service.js";
+import type { ChatMessage } from "../../types/rag.types.js";
+import type { LLMService } from "../../interfaces/llm.interface.js";
 
 export interface DeepSeekResponse {
   choices?: {

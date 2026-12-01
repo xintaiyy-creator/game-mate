@@ -2,15 +2,15 @@ import "dotenv/config";
 import express from "express";
 import cors from "cors";
 
-import { QwenEmbeddingService } from "./services/qwen-embedding.service.js";
+import { QwenEmbeddingService } from "./services/embedding/qwen-embedding.service.js";
 import { pool } from "./config/postgres.js";
 import { PostgresRepository } from "./repositories/postgres.repository.js";
-import { HybridRetrievalService } from "./services/hybrid-retrieval.service.js";
-import { DeepSeekRerankService } from "./services/deepseek-rerank.service.js";
-import { DeepSeekLLMService } from "./services/deepseek-llm.service.js";
-import { RAGService } from "./services/rag.service.js";
+import { HybridRetrievalService } from "./services/retrieval/hybrid-retrieval.service.js";
+import { DeepSeekRerankService } from "./services/rerank/deepseek-rerank.service.js";
+import { DeepSeekLLMService } from "./services/llm/deepseek-llm.service.js";
+import { RAGService } from "./services/rag/rag.service.js";
 import { ChatController } from "./controllers/chat.controller.js";
-import { BM25RetrievalService } from "./services/bm25-retrieval.service.js";
+import { BM25RetrievalService } from "./services/retrieval/bm25-retrieval.service.js";
 
 async function bootstrap() {
   // 1. 检查环境变量

@@ -2,7 +2,7 @@ import type {
   DocumentBlock,
   Chunk,
   HeadingPathItem,
-} from "../types/document.types.js";
+} from "../../types/document.types.js";
 
 const MAX_SIZE = 800;
 

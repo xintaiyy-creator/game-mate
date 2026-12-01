@@ -52,7 +52,3 @@ export interface QuestionEvidence {
   // 判断理由
   reason: string;
 }
-
-export interface MultiQueryRAGService {
-  answer(query: string): Promise<QuestionEvidence[]>;
-}

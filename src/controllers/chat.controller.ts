@@ -1,6 +1,6 @@
 
 import type { Request, Response } from "express";
-import type { RAGService } from "../services/rag.service.js";
+import type { RAGService } from "../services/rag/rag.service.js";
 
 export class ChatController {
   constructor(private ragService: RAGService) {}

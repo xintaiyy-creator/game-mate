@@ -1,8 +1,8 @@
 import "dotenv/config";
 import { Pool } from "pg";
 
-import { PostgresRepository } from "./repositories/postgres.repository.js";
-import { BM25RetrievalService } from "./services/bm25-retrieval.service.js";
+import { PostgresRepository } from "../repositories/postgres.repository.js";
+import { BM25RetrievalService } from "../services/retrieval/bm25-retrieval.service.js";
 
 const pool = new Pool();
 const postgreRepository = new PostgresRepository(pool);

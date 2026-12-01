@@ -1,10 +1,10 @@
 # Markdown 解析与语义分块
 
-这两个类位于知识库的入库链路。新增或更新文档时，[IngestionService](src/services/ingestion.service.ts) 先调用 `MarkdownParser.parse(content)`，得到按原文顺序排列的 `DocumentBlock[]`，再调用 `SemanticChunker.split(blocks)`，得到用于向量化和入库的 `Chunk[]`。[类型定义](src/types/document.types.ts)
+这两个类位于知识库的入库链路。新增或更新文档时，[IngestionService](src/services/ingestion/ingestion.service.ts) 先调用 `MarkdownParser.parse(content)`，得到按原文顺序排列的 `DocumentBlock[]`，再调用 `SemanticChunker.split(blocks)`，得到用于向量化和入库的 `Chunk[]`。[类型定义](src/types/document.types.ts)
 
 ## MarkdownParser 如何识别文档结构
 
-[`markdown-parser.ts`](src/services/parsers/markdown-parser.ts) 按行扫描 Markdown。输入只有空白时直接返回空数组。扫描时依次识别标题、跳过空行、识别列表，剩余内容按段落收集。
+[`markdown-parser.ts`](src/services/ingestion/markdown-parser.ts) 按行扫描 Markdown。输入只有空白时直接返回空数组。扫描时依次识别标题、跳过空行、识别列表，剩余内容按段落收集。
 
 | 块类型 | 识别条件 | 保存的数据 |
 | --- | --- | --- |
@@ -18,7 +18,7 @@
 
 ## SemanticChunker 如何生成入库片段
 
-[`semantic-chunker.service.ts`](src/services/semantic-chunker.service.ts) 以标题路径划定章节，在章节内部按正文结构和长度组织片段。这里的“语义”来自标题层级、段落、列表和标点这些规则。向量生成发生在后续入库步骤。
+[`semantic-chunker.service.ts`](src/services/ingestion/semantic-chunker.service.ts) 以标题路径划定章节，在章节内部按正文结构和长度组织片段。这里的“语义”来自标题层级、段落、列表和标点这些规则。向量生成发生在后续入库步骤。
 
 1. **格式化正文。** 段落沿用解析后的文本。有序列表从 `1.` 重新编号，无序列表统一用 `- `，同一列表的条目用换行连接。标题块的正文为空，仍会参与路径比较。
 2. **处理路径变化。** `isSameHeadingPath()` 比较路径长度，以及每一级的标题级别和文本。路径变化时，先保存已经累积的正文，再切换路径。只有标题的章节不会产生空片段。完整路径值相同的连续区块可以一起累积。

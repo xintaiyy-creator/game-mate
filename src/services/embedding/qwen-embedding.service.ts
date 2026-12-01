@@ -1,5 +1,5 @@
 import OpenAI from "openai";
-import type { EmbeddingService } from "./embedding.service.js";
+import type { EmbeddingService } from "../../interfaces/embedding.interface.js";
 
 export class QwenEmbeddingService implements EmbeddingService {
   private client: OpenAI;

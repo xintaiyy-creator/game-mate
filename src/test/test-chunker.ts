@@ -1,6 +1,6 @@
-import { MarkdownParser } from "./services/parsers/markdown-parser.js";
-import { SemanticChunker } from "./services/semantic-chunker.service.js";
-import type { DocumentBlock } from "./types/document.types.js";
+import { MarkdownParser } from "../services/ingestion/markdown-parser.js";
+import { SemanticChunker } from "../services/ingestion/semantic-chunker.service.js";
+import type { DocumentBlock } from "../types/document.types.js";
 
 const semanticChunker = new SemanticChunker();
 

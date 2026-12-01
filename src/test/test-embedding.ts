@@ -1,6 +1,5 @@
-
 import "dotenv/config";
-import { QwenEmbeddingService } from "./services/qwen-embedding.service.js";
+import { QwenEmbeddingService } from "../services/embedding/qwen-embedding.service.js";
 
 const apiKey = process.env.QWEN_API_KEY;
 
@@ -8,7 +7,10 @@ if (!apiKey) {
   throw new Error("QWEN_API_KEY is missing");
 }
 
-const embedding = new QwenEmbeddingService(apiKey, process.env.QWEN_BASE_URL ?? "");
+const embedding = new QwenEmbeddingService(
+  apiKey,
+  process.env.QWEN_BASE_URL ?? "",
+);
 
 // 计算余弦相似度
 function cosineSimilarity(a: number[], b: number[]): number {
@@ -40,7 +42,6 @@ function cosineSimilarity(a: number[], b: number[]): number {
   return dot / (Math.sqrt(normA) * Math.sqrt(normB));
 }
 
-
 async function main() {
   const textA = "普通员工出差住宿超过公司规定标准怎么办？";
   const textB = "员工出差入住酒店超出报销标准，需要履行什么手续？";
@@ -54,15 +55,9 @@ async function main() {
 
   console.log("向量维度：", vectorA.length);
 
-  console.log(
-    "A 与 B 相似度：",
-    cosineSimilarity(vectorA, vectorB).toFixed(4)
-  );
+  console.log("A 与 B 相似度：", cosineSimilarity(vectorA, vectorB).toFixed(4));
 
-  console.log(
-    "A 与 C 相似度：",
-    cosineSimilarity(vectorA, vectorC).toFixed(4)
-  );
+  console.log("A 与 C 相似度：", cosineSimilarity(vectorA, vectorC).toFixed(4));
 }
 
 main().catch(console.error);

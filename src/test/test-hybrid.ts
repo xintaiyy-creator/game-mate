@@ -1,9 +1,9 @@
 import "dotenv/config";
-import { HybridRetrievalService } from "./services/hybrid-retrieval.service.js";
-import { QwenEmbeddingService } from "./services/qwen-embedding.service.js";
-import { PostgresRepository } from "./repositories/postgres.repository.js";
+import { HybridRetrievalService } from "../services/retrieval/hybrid-retrieval.service.js";
+import { QwenEmbeddingService } from "../services/embedding/qwen-embedding.service.js";
+import { PostgresRepository } from "../repositories/postgres.repository.js";
 import { Pool } from "pg";
-import { BM25RetrievalService } from "./services/bm25-retrieval.service.js";
+import { BM25RetrievalService } from "../services/retrieval/bm25-retrieval.service.js";
 
 const apiKey = process.env.QWEN_API_KEY;
 const baseURL = process.env.QWEN_BASE_URL;
