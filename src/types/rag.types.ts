@@ -31,8 +31,28 @@ export interface HybridRetrievalResult {
   keywordScore?: number;
 
   rrfScore: number;
+
+  rerankScore?: number;
 }
 
 export interface RerankedRetrievalResult extends HybridRetrievalResult {
   rerankScore: number;
+}
+
+export interface QuestionEvidence {
+  // 当前子问题
+  question: string;
+
+  // 是否存在有效证据
+  hasEvidence: boolean;
+
+  // 支持该问题的资料
+  evidence: HybridRetrievalResult[];
+
+  // 判断理由
+  reason: string;
+}
+
+export interface MultiQueryRAGService {
+  answer(query: string): Promise<QuestionEvidence[]>;
 }
