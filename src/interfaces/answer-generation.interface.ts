@@ -1,5 +1,8 @@
-import type { AggregatedEvidence } from "../types/rag.types.js";
+import type {
+  AggregatedEvidence,
+  GeneratedAnswer,
+} from "../types/rag.types.js";
 
 export interface AnswerGenerationService {
-  generate(evidence: AggregatedEvidence): Promise<string>;
+  generate(evidence: AggregatedEvidence): Promise<GeneratedAnswer>;
 }

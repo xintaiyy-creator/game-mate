@@ -76,3 +76,18 @@ export interface AggregatedEvidence {
   // 没有答案的子问题
   unansweredQuestions: string[];
 }
+
+export interface GeneratedAnswer {
+  // 最终答案的覆盖程度
+  coverage: "complete" | "partial" | "none";
+
+  // 按子问题组织的答案
+  sections: {
+    question: string;
+    answer: string;
+    evidenceIds: string[];
+  }[];
+
+  // 未能回答的问题
+  unansweredQuestions: string[];
+}
