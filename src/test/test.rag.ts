@@ -1,4 +1,4 @@
-import "dotenv/config";
+import { readDeepSeekConfig, readQwenConfig } from "../config/model-api.js";
 
 import { Pool } from "pg";
 
@@ -12,20 +12,15 @@ import { DeepSeekLLMService } from "../services/llm/deepseek-llm.service.js";
 import { RAGService } from "../services/rag/rag.service.js";
 
 // 1. 检查环境变量
-const qwenApiKey = process.env.QWEN_API_KEY;
-const qwenBaseURL = process.env.QWEN_BASE_URL;
-const deepseekApiKey = process.env.DEEPSEEK_API_KEY;
-
-if (!qwenApiKey || !qwenBaseURL || !deepseekApiKey) {
-  throw new Error("Embedding 或 DeepSeek API 配置缺失");
-}
+const qwen = readQwenConfig();
+const deepSeek = readDeepSeekConfig();
 
 // 2. 初始化基础服务
 const pool = new Pool();
 
 const repository = new PostgresRepository(pool);
 
-const embedding = new QwenEmbeddingService(qwenApiKey, qwenBaseURL);
+const embedding = new QwenEmbeddingService(qwen.apiKey, qwen.baseURL);
 
 // 3. 初始化检索服务
 // const vectorRetrieval = new PostgresRetrievalService(repository);
@@ -45,9 +40,17 @@ console.log("BM25 索引构建完成");
 const hybridRetrieval = new HybridRetrievalService(embedding, bm25, repository);
 
 // 5. 初始化 Rerank 和 LLM
-const rerank = new DeepSeekRerankService(deepseekApiKey);
+const rerank = new DeepSeekRerankService(
+  deepSeek.apiKey,
+  undefined,
+  deepSeek.baseURL,
+);
 
-const llm = new DeepSeekLLMService(deepseekApiKey);
+const llm = new DeepSeekLLMService(
+  deepSeek.apiKey,
+  undefined,
+  deepSeek.baseURL,
+);
 
 // 6. 初始化 RAG
 const rag = new RAGService(hybridRetrieval, rerank, llm);

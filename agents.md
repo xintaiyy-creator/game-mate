@@ -28,8 +28,8 @@ npx tsx src/test-chunker.ts
 
 - 日常存储使用 PostgreSQL + pgvector。`docker-compose.yml` 使用 `pgvector/pgvector:pg17`，将数据库映射到 `127.0.0.1:5432`。仓库暂无建表迁移，初始化空库时需要准备 pgvector 扩展和 `documents`、`chunks` 表。
 - 应用从 `PGHOST`、`PGPORT`、`PGDATABASE`、`PGUSER`、`PGPASSWORD` 读取连接设置。Compose 初始化使用 `POSTGRES_DB`、`POSTGRES_USER`、`POSTGRES_PASSWORD`。
-- 模型配置使用 `QWEN_API_KEY`、`QWEN_BASE_URL`、`DEEPSEEK_API_KEY`。HTTP 端口由 `PORT` 配置，应用默认使用 `3000`。
-- `.env` 已列入 `.gitignore`，但当前仍被 Git 跟踪。提交前核对暂存区，避免将环境文件或密钥值写入日志、文档和提交。
+- 从仓库根目录启动时，`src/config/model-api.ts` 读取进程环境和本地 `.env`，同名进程变量优先。模型配置项见 `.env.example`。`QWEN_API_KEY`、`QWEN_BASE_URL` 和 `DEEPSEEK_API_KEY` 必填，`DEEPSEEK_BASE_URL` 可选。HTTP 端口由 `PORT` 配置，应用默认使用 `3000`。
+- 本地 `.env` 由 `.gitignore` 忽略，`.env.example` 只记录变量名。部署时可直接在运行环境中注入模型密钥。
 
 ## 4. 架构与编码约定
 

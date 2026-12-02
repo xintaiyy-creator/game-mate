@@ -1,20 +1,11 @@
-import "dotenv/config";
+import { readQwenConfig } from "../config/model-api.js";
 import { HybridRetrievalService } from "../services/retrieval/hybrid-retrieval.service.js";
 import { QwenEmbeddingService } from "../services/embedding/qwen-embedding.service.js";
 import { PostgresRepository } from "../repositories/postgres.repository.js";
 import { Pool } from "pg";
 import { BM25RetrievalService } from "../services/retrieval/bm25-retrieval.service.js";
 
-const apiKey = process.env.QWEN_API_KEY;
-const baseURL = process.env.QWEN_BASE_URL;
-
-if (!apiKey) {
-  throw new Error("QWEN_API_KEY 未配置，请检查 .env 文件");
-}
-
-if (!baseURL) {
-  throw new Error("QWEN_BASE_URL 未配置，请检查 .env 文件");
-}
+const { apiKey, baseURL } = readQwenConfig();
 
 const embedding = new QwenEmbeddingService(apiKey, baseURL);
 const pool = new Pool();

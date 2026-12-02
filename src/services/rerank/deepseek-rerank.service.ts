@@ -14,6 +14,7 @@ export class DeepSeekRerankService implements RerankService {
   constructor(
     private apiKey: string,
     private model = "deepseek-chat",
+    private baseURL = "https://api.deepseek.com",
   ) {}
 
   async rerank(params: {
@@ -80,7 +81,8 @@ ${JSON.stringify(
 )}
 `;
 
-    const response = await fetch("https://api.deepseek.com/chat/completions", {
+    const endpoint = `${this.baseURL.replace(/\/+$/, "")}/chat/completions`;
+    const response = await fetch(endpoint, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",

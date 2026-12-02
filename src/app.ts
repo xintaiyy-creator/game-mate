@@ -1,7 +1,7 @@
-import "dotenv/config";
 import express from "express";
 import cors from "cors";
 
+import { readDeepSeekConfig, readQwenConfig } from "./config/model-api.js";
 import { QwenEmbeddingService } from "./services/embedding/qwen-embedding.service.js";
 import { pool } from "./config/postgres.js";
 import { PostgresRepository } from "./repositories/postgres.repository.js";
@@ -14,22 +14,11 @@ import { BM25RetrievalService } from "./services/retrieval/bm25-retrieval.servic
 
 async function bootstrap() {
   // 1. 检查环境变量
-  const qwenApiKey = process.env.QWEN_API_KEY;
-  const deepseekApiKey = process.env.DEEPSEEK_API_KEY;
-
-  if (!qwenApiKey) {
-    throw new Error("QWEN_API_KEY is missing");
-  }
-
-  if (!deepseekApiKey) {
-    throw new Error("DEEPSEEK_API_KEY is missing");
-  }
+  const qwen = readQwenConfig();
+  const deepSeek = readDeepSeekConfig();
 
   // 2. 初始化 Embedding 和检索服务
-  const embedding = new QwenEmbeddingService(
-    qwenApiKey,
-    process.env.QWEN_BASE_URL ?? "",
-  );
+  const embedding = new QwenEmbeddingService(qwen.apiKey, qwen.baseURL);
 
   const bm25 = new BM25RetrievalService();
 
@@ -37,8 +26,12 @@ async function bootstrap() {
   const retrieval = new HybridRetrievalService(embedding, bm25, repository);
 
   // 3. 初始化 Rerank 和 LLM
-  const rerank = new DeepSeekRerankService(deepseekApiKey);
-  const llm = new DeepSeekLLMService(deepseekApiKey);
+  const rerank = new DeepSeekRerankService(
+    deepSeek.apiKey,
+    undefined,
+    deepSeek.baseURL,
+  );
+  const llm = new DeepSeekLLMService(deepSeek.apiKey, undefined, deepSeek.baseURL);
 
   // 4. 组装 RAGService
   const ragService = new RAGService(retrieval, rerank, llm);

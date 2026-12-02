@@ -13,10 +13,12 @@ export class DeepSeekLLMService implements LLMService {
   constructor(
     private apiKey: string,
     private model = "deepseek-flash",
+    private baseURL = "https://api.deepseek.com",
   ) {}
 
   async chat(messages: ChatMessage[]): Promise<string> {
-    const response = await fetch("https://api.deepseek.com/chat/completions", {
+    const endpoint = `${this.baseURL.replace(/\/+$/, "")}/chat/completions`;
+    const response = await fetch(endpoint, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",

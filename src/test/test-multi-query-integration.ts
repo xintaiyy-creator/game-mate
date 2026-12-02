@@ -1,4 +1,4 @@
-import "dotenv/config";
+import { readDeepSeekConfig, readQwenConfig } from "../config/model-api.js";
 
 import { PostgresRepository } from "../repositories/postgres.repository.js";
 
@@ -23,20 +23,15 @@ import { Pool } from "pg";
 const pool = new Pool();
 
 async function main() {
-  const apiKey = process.env.DEEPSEEK_API_KEY;
-  const embeddingApiKey = process.env.QWEN_API_KEY;
-  const baseURL = process.env.QWEN_BASE_URL;
-
-  if (!apiKey || !embeddingApiKey || !baseURL) {
-    throw new Error("API Key 或 Base URL 配置缺失");
-  }
+  const qwen = readQwenConfig();
+  const deepSeek = readDeepSeekConfig();
 
   try {
     // 1. 初始化数据库
     const repository = new PostgresRepository(pool);
 
     // 2. 初始化 Embedding
-    const embedding = new QwenEmbeddingService(embeddingApiKey, baseURL);
+    const embedding = new QwenEmbeddingService(qwen.apiKey, qwen.baseURL);
 
     // 4. 初始化 BM25
     const bm25 = new BM25RetrievalService();
@@ -51,10 +46,18 @@ async function main() {
     const retrieval = new HybridRetrievalService(embedding, bm25, repository);
 
     // 6. 初始化 Rerank
-    const rerank = new DeepSeekRerankService(apiKey);
+    const rerank = new DeepSeekRerankService(
+      deepSeek.apiKey,
+      undefined,
+      deepSeek.baseURL,
+    );
 
     // 7. 初始化 Query Decomposition
-    const llm = new DeepSeekLLMService(apiKey);
+    const llm = new DeepSeekLLMService(
+      deepSeek.apiKey,
+      undefined,
+      deepSeek.baseURL,
+    );
     const decomposer = new LLMQueryDecompositionService(llm);
 
     // 8. 初始化 Evidence Matching

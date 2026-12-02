@@ -1,4 +1,4 @@
-import "dotenv/config";
+import { readQwenConfig } from "../config/model-api.js";
 import { IngestionService } from "../services/ingestion/ingestion.service.js";
 import { MarkdownParser } from "../services/ingestion/markdown-parser.js";
 import { SemanticChunker } from "../services/ingestion/semantic-chunker.service.js";
@@ -9,16 +9,7 @@ import type { EmbeddingService } from "../interfaces/embedding.interface.js";
 
 const parser = new MarkdownParser();
 const semanticChunker = new SemanticChunker();
-const apiKey = process.env.QWEN_API_KEY;
-const baseURL = process.env.QWEN_BASE_URL;
-
-if (!apiKey) {
-  throw new Error("QWEN_API_KEY 未配置，请检查 .env 文件");
-}
-
-if (!baseURL) {
-  throw new Error("QWEN_BASE_URL 未配置，请检查 .env 文件");
-}
+const { apiKey, baseURL } = readQwenConfig();
 
 const embedding = new QwenEmbeddingService(apiKey, baseURL);
 const pool = new Pool();
