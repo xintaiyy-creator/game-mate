@@ -14,30 +14,50 @@ export class MultiQueryRAGServiceImpl implements MultiQueryRAGService {
   ) {}
 
   async answer(query: string): Promise<QuestionEvidence[]> {
+    if (!query.trim()) {
+      throw new Error("Query cannot be empty");
+    }
+
     // 1. 拆解原始问题
     const questions = await this.decomposer.decompose(query);
 
+    if (questions.length === 0) {
+      throw new Error("Query decomposition returned no questions");
+    }
+
+    console.log("\n[MultiQuery] 子问题数量：", questions.length);
+
     // 2. 每个子问题独立执行检索和证据匹配
     const results = await Promise.all(
-      questions.map(async (question) => {
-        // 独立检索
+      questions.map(async (question, index) => {
+        console.log(`\n[MultiQuery] 处理问题 ${index + 1}: ${question}`);
+
+        // 2.1 独立检索
         const candidates = await this.retrieval.search({
           query: question,
           topK: 10,
         });
 
-        // 重排序
+        console.log(`[MultiQuery] 召回数量：${candidates.length}`);
+
+        // 2.2 重排序
         const reranked = await this.rerank.rerank({
           query: question,
           candidates,
           topN: 5,
         });
 
-        // 证据匹配
-        return this.evidenceMatching.match({
+        console.log(`[MultiQuery] Rerank 数量：${reranked.length}`);
+
+        // 2.3 证据匹配
+        const evidence = await this.evidenceMatching.match({
           question,
           candidates: reranked,
         });
+
+        console.log(`[MultiQuery] 有效证据：${evidence.evidence.length}`);
+
+        return evidence;
       }),
     );
 

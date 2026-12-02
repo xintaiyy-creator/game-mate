@@ -4,7 +4,6 @@ import type { LLMService } from "../../interfaces/llm.interface.js";
 import type { ChatMessage } from "../../types/rag.types.js";
 
 export class RAGService {
-  private readonly similarityThreshold = 0.75;
   private readonly answerabilityThreshold = 0.8;
   constructor(
     private retrieval: RetrievalService,

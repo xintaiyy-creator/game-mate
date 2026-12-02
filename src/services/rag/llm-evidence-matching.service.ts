@@ -8,8 +8,10 @@ import type {
 } from "../../types/rag.types.js";
 
 interface EvidenceMatchResponse {
-  hasEvidence: boolean;
-  evidenceIds: string[];
+  coverage: "complete" | "partial" | "none";
+  evidence: {
+    id: string;
+  }[];
   reason: string;
 }
 
@@ -31,11 +33,12 @@ export class LLMEvidenceMatchingService implements EvidenceMatchingService {
         question,
         hasEvidence: false,
         evidence: [],
+        coverage: "none",
         reason: "没有检索到候选资料",
       };
     }
 
-    // 1. 初步过滤
+    // 1. 根据 Rerank 分数初步过滤
     const threshold = 0.5;
 
     const filteredCandidates = candidates.filter(
@@ -47,6 +50,7 @@ export class LLMEvidenceMatchingService implements EvidenceMatchingService {
         question,
         hasEvidence: false,
         evidence: [],
+        coverage: "none",
         reason: "候选资料相关性不足",
       };
     }
@@ -56,30 +60,39 @@ export class LLMEvidenceMatchingService implements EvidenceMatchingService {
       {
         role: "system",
         content: `
-你是一个专业的知识库证据判断助手。
+你是一个专业的知识库证据匹配助手。
 
-你的任务是判断候选资料是否真正包含回答用户问题所需要的信息。
+你的任务是判断候选资料是否能够支持回答用户问题。
 
 判断规则：
-1. 只根据候选资料判断，不允许使用外部知识。
-2. 资料与问题相关，不代表资料一定能够回答问题。
-3. 必须检查资料是否提供了直接支持答案的信息。
-4. headingPath 可以帮助判断资料所属实体和章节。
-5. 不允许根据常识推测资料中不存在的信息。
-6. 只选择真正支持答案的资料。
-7. 如果没有有效证据，hasEvidence 必须为 false。
-8. 如果存在有效证据，返回对应的资料 ID。
-9. reason 简要说明判断依据。
+
+1. 只根据候选资料的实际内容判断。
+2. 不允许使用外部知识补充事实。
+3. complete：资料能够完整回答问题。
+4. partial：资料只能回答问题的一部分。
+5. none：资料没有提供有效答案。
+6. 优先选择直接回答问题、信息完整的资料。
+7. 不要因为资料与问题主题相关，就认为它能够回答问题。
+8. 不要把多个资料中不存在的事实拼接出来。
+9. reason 必须能够被最终返回的 evidence 直接支持。
+10. evidence 只能包含实际支持问题的候选资料。
+11. 如果没有有效证据，coverage 必须为 none，evidence 返回空数组。
+12. 只能返回候选资料中真实存在的 ID。
 
 只能返回 JSON，不要输出 Markdown 或解释。
 
 输出格式：
+
 {
-  "hasEvidence": true,
-  "evidenceIds": ["chunk-001"],
-  "reason": "资料明确包含问题所需的信息"
+  "coverage": "complete",
+  "evidence": [
+    {
+      "id": "chunk-001"
+    }
+  ],
+  "reason": "判断理由"
 }
-        `,
+`,
       },
       {
         role: "user",
@@ -98,7 +111,7 @@ ${JSON.stringify(
   null,
   2,
 )}
-        `,
+`,
       },
     ];
 
@@ -114,32 +127,50 @@ ${JSON.stringify(
       throw new Error(`Evidence Matching returned invalid JSON: ${response}`);
     }
 
+    // 5. 校验返回结构
     if (
-      typeof parsed.hasEvidence !== "boolean" ||
-      !Array.isArray(parsed.evidenceIds) ||
+      !parsed ||
+      !["complete", "partial", "none"].includes(parsed.coverage) ||
+      !Array.isArray(parsed.evidence) ||
       typeof parsed.reason !== "string"
     ) {
       throw new Error("Invalid Evidence Matching response");
     }
 
-    // 5. 校验返回的 ID
+    // 6. 校验 Evidence ID
     const candidateMap = new Map(
       filteredCandidates.map((item) => [item.id, item]),
     );
 
-    const evidence = [...new Set(parsed.evidenceIds)]
-      .filter((id) => typeof id === "string")
+    const evidence = [
+      ...new Set(
+        parsed.evidence
+          .filter(
+            (item): item is { id: string } =>
+              item !== null &&
+              typeof item === "object" &&
+              typeof item.id === "string",
+          )
+          .map((item) => item.id),
+      ),
+    ]
       .map((id) => candidateMap.get(id))
       .filter((item): item is HybridRetrievalResult => item !== undefined);
 
-    // 6. 最终结果
-    const hasEvidence = parsed.hasEvidence && evidence.length > 0;
+    // 7. 根据实际证据进行最终校验
+    const coverage = evidence.length === 0 ? "none" : parsed.coverage;
+
+    const hasEvidence = coverage !== "none";
 
     return {
       question,
       hasEvidence,
+      coverage,
       evidence: hasEvidence ? evidence : [],
-      reason: parsed.reason,
+      reason:
+        evidence.length === 0
+          ? "没有找到能够支持问题的有效证据"
+          : parsed.reason,
     };
   }
 }

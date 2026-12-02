@@ -46,6 +46,9 @@ export interface QuestionEvidence {
   // 是否存在有效证据
   hasEvidence: boolean;
 
+  // 证据充分程度
+  coverage: "complete" | "partial" | "none";
+
   // 支持该问题的资料
   evidence: HybridRetrievalResult[];
 
