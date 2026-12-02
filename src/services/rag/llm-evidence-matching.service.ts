@@ -169,7 +169,7 @@ ${JSON.stringify(
       evidence: hasEvidence ? evidence : [],
       reason:
         evidence.length === 0
-          ? "没有找到能够支持问题的有效证据"
+          ? parsed.reason || "没有找到有效证据"
           : parsed.reason,
     };
   }

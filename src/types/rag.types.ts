@@ -55,3 +55,24 @@ export interface QuestionEvidence {
   // 判断理由
   reason: string;
 }
+
+export interface AggregatedEvidence {
+  originalQuestion: string;
+
+  // 整体证据覆盖程度
+  coverage: "complete" | "partial" | "none";
+
+  // 所有子问题的判断结果
+  questions: QuestionEvidence[];
+
+  // 去重后的证据
+  evidence: {
+    chunk: HybridRetrievalResult;
+
+    // 该 Chunk 支持哪些子问题
+    supportedQuestions: string[];
+  }[];
+
+  // 没有答案的子问题
+  unansweredQuestions: string[];
+}
