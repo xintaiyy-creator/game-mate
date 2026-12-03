@@ -1,5 +1,5 @@
-import type { QuestionEvidence } from "../types/rag.types.js";
+import type { GeneratedAnswer } from "../types/rag.types.js";
 
 export interface MultiQueryRAGService {
-  answer(query: string): Promise<QuestionEvidence[]>;
+  answer(query: string): Promise<GeneratedAnswer>;
 }

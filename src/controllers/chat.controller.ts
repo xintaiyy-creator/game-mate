@@ -1,9 +1,8 @@
-
 import type { Request, Response } from "express";
-import type { RAGService } from "../services/rag/rag.service.js";
+import type { MultiQueryRAGService } from "../interfaces/multi-query-rag.interface.js";
 
 export class ChatController {
-  constructor(private ragService: RAGService) {}
+  constructor(private ragService: MultiQueryRAGService) {}
 
   async chat(req: Request, res: Response): Promise<void> {
     try {

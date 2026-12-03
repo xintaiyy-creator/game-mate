@@ -2,8 +2,10 @@ import type { MultiQueryRAGService } from "../../interfaces/multi-query-rag.inte
 import type { QueryDecompositionService } from "../../interfaces/query-decomposition.interface.js";
 import type { RetrievalService } from "../../interfaces/retrieval.interface.js";
 import type { EvidenceMatchingService } from "../../interfaces/evidence-matching.interface.js";
-import type { QuestionEvidence } from "../../types/rag.types.js";
 import type { RerankService } from "../../interfaces/rerank.interface.js";
+import type { GeneratedAnswer } from "../../types/rag.types.js";
+import type { EvidenceAggregationService } from "../../interfaces/evidence-aggregation.interface.js";
+import type { AnswerGenerationService } from "../../interfaces/answer-generation.interface.js";
 
 export class MultiQueryRAGServiceImpl implements MultiQueryRAGService {
   constructor(
@@ -11,9 +13,11 @@ export class MultiQueryRAGServiceImpl implements MultiQueryRAGService {
     private retrieval: RetrievalService,
     private rerank: RerankService,
     private evidenceMatching: EvidenceMatchingService,
+    private evidenceAggregation: EvidenceAggregationService,
+    private answerGeneration: AnswerGenerationService,
   ) {}
 
-  async answer(query: string): Promise<QuestionEvidence[]> {
+  async answer(query: string): Promise<GeneratedAnswer> {
     if (!query.trim()) {
       throw new Error("Query cannot be empty");
     }
@@ -61,6 +65,11 @@ export class MultiQueryRAGServiceImpl implements MultiQueryRAGService {
       }),
     );
 
-    return results;
+    const aggregatedEvidence = this.evidenceAggregation.aggregate({
+      originalQuestion: query,
+      results,
+    });
+
+    return this.answerGeneration.generate(aggregatedEvidence);
   }
 }

@@ -18,6 +18,10 @@ import { LLMQueryDecompositionService } from "../services/rag/llm-query-decompos
 
 import { MultiQueryRAGServiceImpl } from "../services/rag/multi-query-rag.service.js";
 
+import { EvidenceAggregationServiceImpl } from "../services/rag/evidence-aggregation.service.js";
+
+import { DeepSeekAnswerGenerationService } from "../services/rag/deepseek-answer-generation.service.js";
+
 import { Pool } from "pg";
 
 const pool = new Pool();
@@ -63,12 +67,18 @@ async function main() {
     // 8. 初始化 Evidence Matching
     const evidenceMatching = new LLMEvidenceMatchingService(llm);
 
+    const evidenceAggregation = new EvidenceAggregationServiceImpl();
+
+    const answerGeneration = new DeepSeekAnswerGenerationService(llm);
+
     // 9. 初始化 MultiQuery RAG
     const rag = new MultiQueryRAGServiceImpl(
       decomposer,
       retrieval,
       rerank,
       evidenceMatching,
+      evidenceAggregation,
+      answerGeneration,
     );
 
     // 10. 测试问题
