@@ -27,6 +27,7 @@ async function bootstrap() {
   // 2. 初始化 Embedding 和检索服务
   const embedding = new QwenEmbeddingService(qwen.apiKey, qwen.baseURL);
   const bm25 = new BM25RetrievalService();
+  bm25.build(await new PostgresRepository(pool).findAllChunks());
 
   const repository = new PostgresRepository(pool);
   const retrieval = new HybridRetrievalService(embedding, bm25, repository);
